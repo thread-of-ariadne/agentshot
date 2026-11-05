@@ -57,6 +57,7 @@ Comments in the JSON examples below are explanations only; real files must be pl
   "safeArea": true,                     // Expo/RN web: Chrome reports iPhone safe-area insets, the app lays out
                                         // like on a device ("pad" = force padding for apps that ignore insets)
   "css": "[class*='navigationMenuRoot'] { display: none }",  // hide web-only chrome (Expo Router tabs render as a top menu on web)
+  "block": ["googletagmanager.com", "**/avatar/*"],  // requests to abort: URL parts or globs (trackers, real photos)
   "waitFor": "today-list",              // wait for this element before starting
   "track": { "row": "text=Plan a birthday" },  // extra named element boxes to record
   "steps": [

@@ -8,6 +8,8 @@ major version.
 ## [Unreleased]
 
 ### Added
+- Scenario field `block`: requests whose URL contains one of the given parts (or matches a glob)
+  are aborted during a web capture, so trackers or third-party images (real photos) never reach a shot.
 - Photo and painting backgrounds: `agentshot backgrounds search "<place>"` finds candidates on
   Unsplash (needs a free access key in `AGENTSHOT_UNSPLASH_KEY`) and among public-domain works of
   The Met, the Art Institute of Chicago and the Cleveland Museum of Art (no key), with a numbered
