@@ -92,7 +92,7 @@ export function timeMap(recipe: Recipe, cap: Capture): TimeMap {
   const cuts = recipe.cuts?.length ? recipe.cuts : [{ from: 0, to: cap.duration }];
   let out = 0;
   const mapped = cuts.map((c) => {
-    const len = (c.to - c.from) / (c.speed ?? 1);
+    const len = (c.to - c.from) / (c.speed ?? 1) + (c.hold ?? 0);
     const m = { ...c, outStart: out, outEnd: out + len };
     out += len;
     return m;
@@ -111,7 +111,7 @@ export function outputTime(map: TimeMap, t: number): number {
 
 export function captureTime(map: TimeMap, t: number): number {
   for (const c of map.cuts) {
-    if (t < c.outEnd) return c.from + Math.max(0, t - c.outStart) * (c.speed ?? 1);
+    if (t < c.outEnd) return Math.min(c.to, c.from + Math.max(0, t - c.outStart) * (c.speed ?? 1));
   }
   // tail: hold the last moment
   const last = map.cuts[map.cuts.length - 1];
@@ -127,7 +127,11 @@ export function videoFrameAt(map: TimeMap, frame: number, fps: number, video: { 
   for (const c of map.cuts) {
     const start = Math.round(c.outStart * fps);
     const len = Math.max(1, Math.round((c.outEnd - c.outStart) * fps));
-    if (frame >= start && frame < start + len) t = (Math.round(c.from * fps) + (frame - start) * (c.speed ?? 1)) / fps;
+    if (frame >= start && frame < start + len) {
+      // a held part stops on its last played frame
+      const k = c.hold ? Math.min(frame - start, Math.max(1, Math.round(((c.to - c.from) / (c.speed ?? 1)) * fps)) - 1) : frame - start;
+      t = (Math.round(c.from * fps) + k * (c.speed ?? 1)) / fps;
+    }
   }
   const last = map.cuts[map.cuts.length - 1];
   if (frame >= Math.round(map.duration * fps)) t = Math.max(0, Math.round(last.to * fps) - 1) / fps;

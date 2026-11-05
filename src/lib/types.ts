@@ -35,6 +35,8 @@ export type ZoomSpec = { start: number; end: number; scale?: number; target: Tar
 // transition: how this part enters, over its first transitionDuration seconds (default 0.5):
 // 'fade' dissolves the previous part's last frame into this one; 'glide' moves the crop smoothly from
 // the previous part's crop to this one's (a scroll through the same page). Without it the switch is hard.
+// hold: seconds the part's last moment stays on screen after it played (a freeze, cursor included),
+// so a result can be read even when the recording moves on sooner.
 export type Cut = {
   from: number;
   to: number;
@@ -43,6 +45,7 @@ export type Cut = {
   crop?: [number, number, number, number];
   transition?: 'fade' | 'glide';
   transitionDuration?: number;
+  hold?: number;
 };
 
 type Timed = { start?: number; end?: number };

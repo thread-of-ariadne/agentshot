@@ -30,6 +30,20 @@ Capture
          [--cols n] [--width px] [--at s] [--out file]
                                          contact sheet with timestamps (or one frame with --at)
   captures                               list captures
+  describe <capture> [--from s] [--to s] [--no-ocr]
+                                         what happens in a recording, as events: clicks, changes
+                                         (where, switch/update/stream), still screens and the text
+                                         new on each (OCR, Windows); full data in describe.json
+
+Directing
+  storyboard build <storyboard.json> [--out recipe.json]
+                                         beats ("click:<text>", "text:<text>", captions) -> a recipe:
+                                         framing, camera moves, cut waits, holds; reports why
+  storyboard sheet <recipe.json> [--out file.png]
+                                         one tile per shot as the viewer sees it, with captions
+  check <recipe.json>                    editing problems before rendering: short shots, jumps,
+                                         seams on a changing screen, captions too short to read,
+                                         clicks outside the crop, text cut by the frame
 
 Render & library
   render <recipe.json>... [--note "..."] [--by <agent>] [--copy-to <dir|file>]
@@ -92,6 +106,46 @@ try {
       if (!pos[0]) fail('usage: agentshot frames <capture|product/asset[@v]|file.mp4> [--from] [--to] [--every] [--crop x,y,w,h] [--at]');
       const { frames } = await import('../lib/frames.mjs');
       done(frames(pos[0], opt));
+      break;
+    }
+    case 'describe': {
+      if (!pos[0]) fail('usage: agentshot describe <capture> [--from s] [--to s] [--no-ocr]');
+      const { describe, summary } = await import('../lib/describe.mjs');
+      const d = await describe(pos[0], { ocr: !opt['no-ocr'] });
+      const lines = summary(d, { from: opt.from === undefined ? 0 : Number(opt.from), to: opt.to === undefined ? Infinity : Number(opt.to) });
+      done({
+        capture: d.capture,
+        file: path.join(CAPTURES, d.capture, 'describe.json'),
+        ocr: d.ocr,
+        clicks: d.events.filter((e) => e.type === 'click').length,
+        changes: d.changes.length,
+        stills: d.states.length,
+        events: lines,
+      });
+      break;
+    }
+    case 'storyboard': {
+      const sub = pos.shift();
+      const direct = await import('../lib/direct.mjs');
+      if (sub === 'build') {
+        if (!pos[0]) fail('usage: agentshot storyboard build <storyboard.json> [--out <recipe.json>]');
+        const sb = readJson(pos[0]);
+        const { recipe, beats, duration } = await direct.buildStoryboard(sb);
+        const out = path.resolve(opt.out ?? pos[0].replace(/(\.storyboard)?\.json$/i, '') + '.recipe.json');
+        writeJson(out, recipe);
+        const { issues } = await direct.checkRecipe(recipe);
+        done({ recipe: out, duration, beats, issues });
+      } else if (sub === 'sheet') {
+        if (!pos[0]) fail('usage: agentshot storyboard sheet <recipe.json> [--out file.png] [--width 480] [--cols 4] [--all]');
+        done(await direct.storyboardSheet(readJson(pos[0]), opt));
+      } else fail('usage: agentshot storyboard build <storyboard.json> | storyboard sheet <recipe.json>');
+      break;
+    }
+    case 'check': {
+      if (!pos[0]) fail('usage: agentshot check <recipe.json>');
+      const { checkRecipe } = await import('../lib/direct.mjs');
+      const { resolveRecipe } = await import('../lib/render.mjs');
+      done(await checkRecipe(resolveRecipe(readJson(pos[0]))));
       break;
     }
     case 'import': {

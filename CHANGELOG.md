@@ -8,6 +8,15 @@ major version.
 ## [Unreleased]
 
 ### Added
+- Directing: `agentshot describe <capture>` lists what happens in a recording (clicks, changes and where,
+  still screens and the text new on each, read with the OS's own OCR on Windows). `agentshot storyboard
+  build` turns beats anchored on events (`"click:<text>"`, `"text:<text>"`, `"click#N"`) into a recipe:
+  framing chosen by editing idioms (target and result in frame, readable text, wide before close on a
+  new screen, few camera moves), waits cut out, results held for their reading time, captions, and a
+  reason for every choice. `agentshot storyboard sheet` shows one tile per shot; `agentshot check`
+  reviews any video recipe (short shots, jumps, cuts on a changing screen, captions too short to read,
+  clicks outside the crop, text cut by the frame).
+- Cut field `hold`: freezes the part's last moment for that many seconds. Absent, renders are unchanged.
 - Recipe and cut field `crop`: show only part of the capture (a whole-monitor recording) in a device
   of fixed size; cuts can enter with `"transition": "fade"` (dissolve) or `"glide"` (the crop scrolls)
   over `transitionDuration`. Text annotations take a `background` pill. The cursor is not drawn outside

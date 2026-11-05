@@ -87,6 +87,9 @@ recipe formats, tips) is [skill/agentshot/SKILL.md](skill/agentshot/SKILL.md).
 - **Backgrounds:** soft gradient presets with grain, any CSS background, your own photos with blur,
   any Unsplash photo (with your free access key) and public-domain paintings from The Met, the Art
   Institute of Chicago and the Cleveland Museum of Art, found by describing the place.
+- **Directing:** describe a long recording as events (clicks, screen changes, new text via OCR), write
+  beats like "click on Allow access" with captions, and get the cuts, framing, camera moves and holds
+  chosen by editing rules, each with its reason; `check` flags jumps, leaking cuts and short captions.
 - **Before/after:** a slider with a divider (fixed, or sweeping across in a video) or two devices side
   by side, from two shots of one capture.
 - **Callouts:** lift (an element floats above the screen), glass loupe, numbered steps, arrows,

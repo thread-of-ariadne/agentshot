@@ -32,7 +32,9 @@ Run `agentshot help` for the command list.
    cut or speed up) and the scenario `timeline`. Plan cuts and zooms from these numbers, then confirm with
    `agentshot frames <capture> --from a --to b` (a contact sheet with timestamps; Read the PNG it prints).
    Look at the shot PNG with the Read tool before styling.
-4. **Write a recipe** JSON and `agentshot render recipe.json --note "<what changed>"`.
+4. **Write a recipe** JSON and `agentshot render recipe.json --note "<what changed>"`. For a video of more
+   than a few steps, write a storyboard instead and let agentshot build the recipe (see "Directing a
+   video"); run `agentshot check recipe.json` before rendering any video.
 5. **Check the result yourself**: Read the PNG; for MP4, `agentshot frames <product>/<asset>` (whole video) and
    `agentshot frames <product>/<asset> --from 3 --to 4 --every 0.033 --crop x,y,w,h` (frame by frame around a cut
    or click). Fix and re-render (a new version is added).
@@ -242,7 +244,8 @@ use `"pointer": "touch"` and `"device": "iphone-black"` as for browser captures.
   "cuts": [ { "from": 0.5, "to": 3.2, "name": "Open filter" }, { "from": 3.2, "to": 7, "speed": 1.5, "name": "Pick labels" } ],
   "crop": [780, 40, 1000, 625],       // show only this part of the capture (screen points) in the device; frame + background stay
   // a cut can carry its own "crop" (hard switch) and "transition": "fade" | "glide" with "transitionDuration" (s):
-  // fade dissolves the previous part in, glide scrolls the crop from the previous part's
+  // fade dissolves the previous part in, glide scrolls the crop from the previous part's;
+  // "hold": 2.5 on a cut freezes its last moment that long (a result shown for its reading time)
   "tail": 1.2,                          // hold the last frame
   "fps": 60                             // video frame rate (default 60)
 }
@@ -266,6 +269,71 @@ use `"pointer": "touch"` and `"device": "iphone-black"` as for browser captures.
   Capture both states in one scenario (e.g. `{ "shot": "after" }`, toggle, `{ "shot": "before" }`).
 - Tips: phone stills 16:10 or 4:5, padding 0.07–0.1; for help-center sets keep one background and accent
   across all images; titles via `text` annotations; social: `4:5`, big title, `tilt` 10–15.
+
+## Directing a video (storyboard)
+
+For a video longer than a few seconds, and always for a recording of a whole screen, do not cut by
+hand from contact sheets. Describe the beats; agentshot finds the moments, frames them and times them.
+
+1. `agentshot describe <capture>` lists what happens as events: clicks, changes (`switch` = most of the
+   screen replaced, `update`, `stream` = keeps changing), still screens and the text new on each (OCR,
+   Windows; `--no-ocr` elsewhere). `--from`/`--to` narrow it; the full data is in `describe.json`.
+2. Write a storyboard: one beat per thing the viewer should understand (2-5 s each).
+3. `agentshot storyboard build shots/promo.storyboard.json` writes `promo.recipe.json` and reports for
+   every beat the source times, the shots used and why (`beats[].why`), plus `issues` from `check`.
+4. `agentshot storyboard sheet promo.recipe.json` makes one tile per shot as the viewer sees it, with
+   its time and caption. Read it; fix beats, not cuts, and build again.
+5. Render the recipe and check the video with `frames`.
+
+```json
+{
+  "capture": "csarti-mcp-connect",
+  "product": "csarti", "name": "mcp-connect-promo", "size": "16:9",
+  "style": { "device": "window", "background": "met:57273", "pointer": "cursor", "fps": 30 },
+  "captionStyle": { "color": "#2a2a2a" },                   // merged into every caption
+  "beats": [
+    { "name": "Ask", "after": 60, "action": "text:Connect the Csarti MCP server", "caption": "1. Ask Claude to connect Csarti" },
+    { "name": "Connect", "action": "click:Connect", "until": "change", "caption": "2. Press Connect" },
+    { "name": "Consent", "action": "text:wants to access your account", "caption": "3. Allow access in the browser" },
+    { "name": "Allow", "action": "click:Allow access", "caption": "3. Allow access in the browser" },
+    { "name": "Answer", "action": "click#57", "until": "text:There is one workspace", "caption": "4. Ask what needs a human" }
+  ]
+}
+```
+
+Anchors (`action`, `until`) are searched forward from the previous beat (or from `after`, capture seconds):
+`"click:<text>"` the next click on that text (OCR, fuzzy), `"click#N"` the N-th click (`describe` numbers
+them), `"click"` the next click, `"text:<text>"` the moment that text appears, `"note:<name>"` a scenario
+`note`, `"still"` the screen settling for 1 s, `"change"` the next change, or a number. Errors list what
+is there instead (the clicks after that time with the text under each, the closest text).
+
+- `action` is the moment the beat is about. A click beat starts with the cursor's approach (0.7-1.3 s) and
+  ends on the settled result; a text beat starts when the text appears.
+- `until` sets the result when it is not simply "the screen settles after the click": a model's answer
+  (`"text:<its first words>"`: the frame starts just above that text, so anchor on where reading starts),
+  or `"change"` to end before the next screen. Waits longer than `maxWait` (1.5 s) are cut out: the first
+  moment of the reaction stays, then a dissolve to the result (`"wait": "keep"` keeps it).
+- Per beat you can force `show` (`"wide"`, `"text=<text>"`, `[x,y,w,h]`), `focus`, `hold` (seconds the result
+  stays), `lead` (approach seconds), `transition` (`"cut"`, `"fade"`, `"glide"`), `highlight: false` (no outline
+  on the clicked text), `push: false` (no slow push-in on long holds).
+- The same caption on consecutive beats stays up across them.
+
+How shots are chosen (idioms, in this order of weight): the clicked target and the result are in frame;
+text is big enough to read (about 2% of the video's short side); a new screen is shown wide first, then
+closer; the camera moves rarely and arrives before the click; across a dissolve the next thing is near
+where the eye was. Moves inside one screen glide; another screen dissolves; a long hold slowly pushes in.
+
+`agentshot check <recipe.json>` reviews any video recipe, hand-written ones too: shots under 1.2 s,
+framing jumps without a transition, cuts that start or end while the screen changes (a frame of the
+other state leaks in; it says where to move them), captions shorter than their reading time, clicks
+outside the crop, speeding up a changing screen, text cut by the frame. Run it before every render.
+
+Directing rules the tool does not decide for you:
+- One beat, one idea. Cut on action (the click) or on the new state, never in the middle of a load.
+- Do not speed up a model writing or a page loading: cut it and show the result.
+- Keep everything outside the story out: other sessions, clipboard history, tabs, earlier failed tries,
+  password entry. If the recording has them, choose beats around them.
+- A recording made by hand is ragged: plan the beats first and record a clean take for them.
 
 ## Photo and painting backgrounds
 
