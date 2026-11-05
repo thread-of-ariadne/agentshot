@@ -29,7 +29,21 @@ export type Target = string | [number, number] | [number, number, number, number
 
 export type ZoomSpec = { start: number; end: number; scale?: number; target: Target };
 
-export type Cut = { from: number; to: number; speed?: number; name?: string };
+// crop: [x, y, w, h] in screen points — the part of the capture shown in the device while this
+// part plays (overrides the recipe's crop). The device keeps one size for the whole video: a crop
+// of another shape is widened around its centre to the frame's proportions.
+// transition: how this part enters, over its first transitionDuration seconds (default 0.5):
+// 'fade' dissolves the previous part's last frame into this one; 'glide' moves the crop smoothly from
+// the previous part's crop to this one's (a scroll through the same page). Without it the switch is hard.
+export type Cut = {
+  from: number;
+  to: number;
+  speed?: number;
+  name?: string;
+  crop?: [number, number, number, number];
+  transition?: 'fade' | 'glide';
+  transitionDuration?: number;
+};
 
 type Timed = { start?: number; end?: number };
 
@@ -40,7 +54,9 @@ export type Annotation = Timed &
     | { type: 'outline'; target: Target; pad?: number; radius?: number; color?: string }
     | { type: 'blur'; target: Target; amount?: number }
     | { type: 'redact'; target: Target; color?: string }
-    | { type: 'text'; text: string; at: [number, number]; size?: number; color?: string; weight?: number; align?: 'left' | 'center' | 'right'; maxWidth?: number; font?: string }
+    // background: a pill behind the text (any CSS colour) so a caption stays legible over a
+    // zoomed screen, where the canvas background no longer shows around the device.
+    | { type: 'text'; text: string; at: [number, number]; size?: number; color?: string; weight?: number; align?: 'left' | 'center' | 'right'; maxWidth?: number; font?: string; background?: string }
   );
 
 export type Recipe = {
@@ -80,6 +96,10 @@ export type Recipe = {
   position?: [number, number];
   loupe?: Timed & { target: Target; anchor?: [number, number]; zoom?: number; size?: number; offset?: [number, number] };
   annotations?: Annotation[];
+  // [x, y, w, h] in screen points: show only this part of the capture in the device (a desktop
+  // recording of a whole monitor, say), keeping the frame and background visible. Its proportions
+  // set the device shape; cuts can move it with their own crop (a hard switch, no camera ramp).
+  crop?: [number, number, number, number];
   tail?: number;
   crf?: number;
   renderScale?: number;

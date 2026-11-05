@@ -142,3 +142,24 @@ export function videoFrameAt(map: TimeMap, frame: number, fps: number, video: { 
   }
   return lo;
 }
+
+// The transition into the part playing at output time t, if t is inside it: the previous part, how
+// far the transition has got (eased, 0..1) and the output frame holding the previous part's last image.
+export function transitionAt(
+  map: TimeMap,
+  t: number,
+  fps: number,
+): { kind: 'fade' | 'glide'; k: number; prev: TimeMap['cuts'][number]; prevFrame: number } | null {
+  const i = map.cuts.findIndex((c) => t < c.outEnd);
+  if (i <= 0) return null;
+  const cut = map.cuts[i];
+  if (!cut.transition) return null;
+  const d = cut.transitionDuration ?? 0.5;
+  if (t >= cut.outStart + d) return null;
+  return {
+    kind: cut.transition,
+    k: easeInOut((t - cut.outStart) / d),
+    prev: map.cuts[i - 1],
+    prevFrame: Math.max(0, Math.round(cut.outStart * fps) - 1),
+  };
+}

@@ -18,8 +18,10 @@ export const asset = (base: string | undefined, p: string) => (base ?? '/public/
 // The captured screen drawn at w x h px. Used for the main screen and for every crop
 // (lift, loupe, blur), so crops always show the same moment as the screen.
 // Video sources are drawn from frames the renderer pre-extracts with ffmpeg.
-export const Screen: React.FC<{ ctx: Ctx; w: number; h: number; style?: React.CSSProperties }> = ({ ctx, w, h, style }) => {
-  const frame = useCurrentFrame();
+// `atFrame` draws the image of another output frame (a held frame during a dissolve).
+export const Screen: React.FC<{ ctx: Ctx; w: number; h: number; style?: React.CSSProperties; atFrame?: number }> = ({ ctx, w, h, style, atFrame }) => {
+  const current = useCurrentFrame();
+  const frame = atFrame ?? current;
   const { fps } = useVideoConfig();
   const { cap, map, still, tc, assetBase, videoFrames } = ctx;
   const sized: React.CSSProperties = { position: 'absolute', left: 0, top: 0, width: w, height: h, display: 'block', ...style };

@@ -7,7 +7,10 @@ export const WINDOW_BAR = 0.026;
 
 export type Layout = {
   outer: Box; // device incl. chrome, in canvas px
-  screen: Box; // captured viewport, in canvas px
+  screen: Box; // the visible screen area inside the device, in canvas px
+  // the whole captured viewport in canvas px: equals `screen` unless a crop shows only part of it
+  // (then it is larger and extends past the device; screen points map through it)
+  content: Box;
   k: number; // canvas px per screen point
   radius: number; // screen corner radius in canvas px
 };
@@ -18,8 +21,32 @@ export function deviceOf(recipe: Recipe, cap: Capture): NonNullable<Recipe['devi
   return cap.source === 'browser' ? 'browser' : 'none';
 }
 
-export function layout(recipe: Recipe, cap: Capture, W: number, H: number): Layout {
-  const { width: vw, height: vh } = cap.viewport;
+// A crop widened (or heightened) around its centre to the frame's proportions, kept inside the viewport.
+export function fitCrop(crop: Box, aspect: number, cap: Capture): Box {
+  let { x, y, w, h } = crop;
+  if (w / h < aspect) {
+    const nw = h * aspect;
+    x -= (nw - w) / 2;
+    w = nw;
+  } else {
+    const nh = w / aspect;
+    y -= (nh - h) / 2;
+    h = nh;
+  }
+  const { width: VW, height: VH } = cap.viewport;
+  x = Math.min(Math.max(0, x), Math.max(0, VW - w));
+  y = Math.min(Math.max(0, y), Math.max(0, VH - h));
+  return { x, y, w, h };
+}
+
+const asBox = (c: [number, number, number, number]): Box => ({ x: c[0], y: c[1], w: c[2], h: c[3] });
+
+// `crop` (screen points) is the region visible right now; the device shape always follows the
+// recipe's crop (or the first cut crop), so the frame does not change size between parts.
+export function layout(recipe: Recipe, cap: Capture, W: number, H: number, crop?: [number, number, number, number]): Layout {
+  const base = recipe.crop ?? recipe.cuts?.find((c) => c.crop)?.crop;
+  const view = base ? fitCrop(asBox(crop ?? base), base[2] / base[3], cap) : null;
+  const { width: vw, height: vh } = view ? { width: view.w, height: view.h } : cap.viewport;
   const device = deviceOf(recipe, cap);
   const pad = recipe.padding ?? (device.startsWith('iphone') ? 0.07 : 0.08);
   const availW = W * (1 - 2 * pad);
@@ -45,15 +72,18 @@ export function layout(recipe: Recipe, cap: Capture, W: number, H: number): Layo
   const [px, py] = recipe.position ?? [0.5, 0.5];
   const outer = { w: a * k, h: b * k, x: W * px - (a * k) / 2, y: H * py - (b * k) / 2 };
   const screen = { x: outer.x + left * k, y: outer.y + top * k, w: vw * k, h: vh * k };
+  const content = view
+    ? { x: screen.x - view.x * k, y: screen.y - view.y * k, w: cap.viewport.width * k, h: cap.viewport.height * k }
+    : screen;
   const radius = device.startsWith('iphone') ? IPHONE.screenRadius * k : device === 'none' ? Math.min(W, H) * 0.012 : 0;
-  return { outer, screen, k, radius };
+  return { outer, screen, content, k, radius };
 }
 
-export const toCanvas = (L: Layout, p: Point): Point => ({ x: L.screen.x + p.x * L.k, y: L.screen.y + p.y * L.k });
+export const toCanvas = (L: Layout, p: Point): Point => ({ x: L.content.x + p.x * L.k, y: L.content.y + p.y * L.k });
 
 export const boxToCanvas = (L: Layout, b: Box): Box => ({
-  x: L.screen.x + b.x * L.k,
-  y: L.screen.y + b.y * L.k,
+  x: L.content.x + b.x * L.k,
+  y: L.content.y + b.y * L.k,
   w: b.w * L.k,
   h: b.h * L.k,
 });

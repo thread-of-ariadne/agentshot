@@ -232,12 +232,16 @@ use `"pointer": "touch"` and `"device": "iphone-black"` as for browser captures.
     { "type": "outline", "target": "add-button", "pad": 6 },
     { "type": "blur", "target": "email-row" },
     { "type": "redact", "target": [20, 400, 200, 30] },
-    { "type": "text", "text": "Plan your day", "at": [0.5, 0.04], "size": 0.05, "color": "#1c1b1f", "font": "Caveat", "align": "left", "maxWidth": 0.4, "end": 4.0 }
+    { "type": "text", "text": "Plan your day", "at": [0.5, 0.04], "size": 0.05, "color": "#1c1b1f", "font": "Caveat", "align": "left", "maxWidth": 0.4, "end": 4.0 },
+    { "type": "text", "text": "Step 2", "at": [0.5, 0.93], "size": 0.034, "color": "#fff", "background": "rgba(28,27,31,.82)" }  // background = pill behind a caption over a zoomed screen
   ],
   // video only:
   "pointer": "touch",                   // touch (iOS disc) | cursor | none
   "zoom": "auto",                       // zoom toward clicks, or [{ "start": 1, "end": 3, "scale": 1.4, "target": "x" }]
   "cuts": [ { "from": 0.5, "to": 3.2, "name": "Open filter" }, { "from": 3.2, "to": 7, "speed": 1.5, "name": "Pick labels" } ],
+  "crop": [780, 40, 1000, 625],       // show only this part of the capture (screen points) in the device; frame + background stay
+  // a cut can carry its own "crop" (hard switch) and "transition": "fade" | "glide" with "transitionDuration" (s):
+  // fade dissolves the previous part in, glide scrolls the crop from the previous part's
   "tail": 1.2,                          // hold the last frame
   "fps": 60                             // video frame rate (default 60)
 }

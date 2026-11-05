@@ -8,6 +8,10 @@ major version.
 ## [Unreleased]
 
 ### Added
+- Recipe and cut field `crop`: show only part of the capture (a whole-monitor recording) in a device
+  of fixed size; cuts can enter with `"transition": "fade"` (dissolve) or `"glide"` (the crop scrolls)
+  over `transitionDuration`. Text annotations take a `background` pill. The cursor is not drawn outside
+  the crop. Absent, renders are unchanged.
 - Scenario field `block`: requests whose URL contains one of the given parts (or matches a glob)
   are aborted during a web capture, so trackers or third-party images (real photos) never reach a shot.
 - Photo and painting backgrounds: `agentshot backgrounds search "<place>"` finds candidates on

@@ -6,7 +6,7 @@ import { CanvasText, Lift, Loupe, Pointer, ScreenAnnotations, presence } from '.
 import { Screen, type Ctx } from './components/Source';
 import { font } from './fonts';
 import { deviceOf, layout, toCanvas } from './lib/geometry';
-import { cameraAt, captureTime, timeMap, zoomSegments } from './lib/timeline';
+import { cameraAt, captureTime, timeMap, transitionAt, zoomSegments } from './lib/timeline';
 import type { Capture, Recipe } from './lib/types';
 
 // device chrome, steps and labels use Inter
@@ -32,7 +32,20 @@ export const Scene: React.FC<Recipe> = (recipe) => {
   const ctx: Ctx = { cap, map, still, tc, assetBase: recipe.assetBase, videoFrames: recipe.videoFrames };
   const elements = still ? still.elements : cap.elements;
   const device = deviceOf(recipe, cap);
-  const L = layout(recipe, cap, W, H);
+  // the part of the capture shown now: the playing cut's crop, else the recipe's (a hard switch at cuts)
+  const t = frame / fps;
+  const playing = still ? null : (map.cuts.find((c) => t < c.outEnd) ?? map.cuts[map.cuts.length - 1]);
+  const trans = still ? null : transitionAt(map, t, fps);
+  const prevCrop = trans ? (trans.prev.crop ?? recipe.crop) : undefined;
+  let crop = playing?.crop ?? recipe.crop;
+  // glide: the crop travels from the previous part's to this one's, like scrolling the same page
+  if (trans?.kind === 'glide' && prevCrop && crop) {
+    const [a, b, k] = [prevCrop, crop, trans.k];
+    crop = [0, 1, 2, 3].map((n) => a[n] + (b[n] - a[n]) * k) as [number, number, number, number];
+  }
+  const L = layout(recipe, cap, W, H, crop);
+  // fade: the previous part's last image, in its own crop, dissolving over this part
+  const fadeL = trans?.kind === 'fade' ? layout(recipe, cap, W, H, prevCrop) : null;
   const accent = recipe.accent ?? '#6d5ce8';
   const common = { L, ctx, S, accent, elements, labelFont: recipe.labelFont ?? recipe.font };
   const annotations = recipe.annotations ?? [];
@@ -73,13 +86,24 @@ export const Scene: React.FC<Recipe> = (recipe) => {
           >
             <Screen
               ctx={ctx}
-              w={L.screen.w}
-              h={L.screen.h}
+              w={L.content.w}
+              h={L.content.h}
               style={{
+                left: L.content.x - L.screen.x,
+                top: L.content.y - L.screen.y,
                 filter:
                   [grade, lift ? `saturate(${1 - 0.45 * liftP}) blur(${0.6 * liftP * L.k}px)` : ''].filter(Boolean).join(' ') || undefined,
               }}
             />
+            {trans && fadeL && (
+              <Screen
+                ctx={ctx}
+                w={fadeL.content.w}
+                h={fadeL.content.h}
+                atFrame={trans.prevFrame}
+                style={{ left: fadeL.content.x - L.screen.x, top: fadeL.content.y - L.screen.y, opacity: 1 - trans.k, filter: grade || undefined }}
+              />
+            )}
             {lift && <AbsoluteFill style={{ background: `rgba(30,26,48,${(lift.dim ?? 0.16) * liftP})` }} />}
           </div>
           {device.startsWith('iphone') && <IPhoneOverlay L={L} statusBar={statusBar} />}

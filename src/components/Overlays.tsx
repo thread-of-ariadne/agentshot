@@ -35,7 +35,7 @@ export const Lift: React.FC<Common & { spec: NonNullable<Recipe['lift']>; device
     <>
       <ScreenCrop
         ctx={ctx}
-        screen={L.screen}
+        screen={L.content}
         box={{ x, y, w, h }}
         f={f}
         focus={{ x: from.x + from.w / 2, y: from.y + from.h / 2 }}
@@ -86,7 +86,7 @@ export const Loupe: React.FC<Common & { spec: NonNullable<Recipe['loupe']> }> = 
   return (
     <ScreenCrop
       ctx={ctx}
-      screen={L.screen}
+      screen={L.content}
       box={{ x: cx - r, y: cy - r, w: 2 * r, h: 2 * r }}
       f={z}
       focus={c}
@@ -123,6 +123,9 @@ export const Pointer: React.FC<{ L: Layout; cap: Capture; tc: number; kind: stri
   const p = pointerAt(cap, tc);
   if (!p) return null;
   const c = toCanvas(L, p);
+  // With a crop the pointer can be outside the part shown in the device: do not draw it on the background.
+  const v = L.screen;
+  if (c.x < v.x || c.y < v.y || c.x > v.x + v.w || c.y > v.y + v.h) return null;
   if (kind === 'touch') {
     // iOS-style touch disc while the finger is down, lingering briefly after a tap.
     const samples = [0, 0.05, 0.1, 0.15, 0.2].map((d) => (pointerAt(cap, tc - d)?.down ? 1 : 0));
@@ -212,7 +215,7 @@ export const ScreenAnnotations: React.FC<Common & { list: Annotation[]; W: numbe
           <ScreenCrop
             key={i}
             ctx={ctx}
-            screen={L.screen}
+            screen={L.content}
             box={b}
             f={1}
             radius={4 * L.k}
@@ -355,7 +358,21 @@ export const CanvasText: React.FC<{ list: Annotation[]; ctx: Ctx; W: number; H: 
             opacity: o,
           }}
         >
-          {a.text}
+          {a.background ? (
+            <span
+              style={{
+                display: 'inline-block',
+                padding: `${S * 0.011}px ${S * 0.022}px`,
+                borderRadius: S * 0.02,
+                background: a.background,
+                boxShadow: `0 ${S * 0.008}px ${S * 0.03}px rgba(20,15,40,.28)`,
+              }}
+            >
+              {a.text}
+            </span>
+          ) : (
+            a.text
+          )}
         </div>
       );
     })}
