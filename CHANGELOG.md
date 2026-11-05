@@ -12,6 +12,9 @@ major version.
   of fixed size; cuts can enter with `"transition": "fade"` (dissolve) or `"glide"` (the crop scrolls)
   over `transitionDuration`. Text annotations take a `background` pill. The cursor is not drawn outside
   the crop. Absent, renders are unchanged.
+- Before/after comparisons: recipe field `compare` shows another shot of the capture left of a divider
+  (`"mode": "slider"`, a fixed `split` or a `sweep` across a video) or in its own device beside the main
+  screen (`"mode": "side"`), with labels. Absent, renders are unchanged.
 - Scenario field `block`: requests whose URL contains one of the given parts (or matches a glob)
   are aborted during a web capture, so trackers or third-party images (real photos) never reach a shot.
 - Photo and painting backgrounds: `agentshot backgrounds search "<place>"` finds candidates on

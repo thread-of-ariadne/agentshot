@@ -1,0 +1,19 @@
+{
+ "name": "before-after",
+ "product": "daybook",
+ "capture": "daybook-filter",
+ "shot": "family",
+ "device": "browser",
+ "background": "sky",
+ "url": "app.daybook.so/today",
+ "size": "16:9",
+ "padding": 0.05,
+ "compare": {
+  "shot": "start",
+  "mode": "side",
+  "labels": [
+   "All tasks",
+   "Filtered: Family"
+  ]
+ }
+}

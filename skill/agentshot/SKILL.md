@@ -226,6 +226,7 @@ use `"pointer": "touch"` and `"device": "iphone-black"` as for browser captures.
                                         // "Playfair Display" "DM Serif Display" "Gilda Display" "Cormorant Garamond" Caveat
   "lift":  { "target": "task-row", "label": "Drag it onto your day", "start": 3.9, "pad": 10, "dim": 0.1 },
   "loupe": { "target": "label-chip", "anchor": [0.2, 0.5], "zoom": 2.3, "size": 0.12, "offset": [-0.15, 0.12] },
+  "compare": { "shot": "before", "split": 0.5, "labels": ["Before", "After"] },  // before/after, see below
   "annotations": [
     { "type": "step", "n": 1, "target": "add-button" },
     { "type": "arrow", "to": "add-button", "fromCanvas": [0.75, 0.3], "curve": 0.3, "color": "#ffffff" },
@@ -255,6 +256,14 @@ use `"pointer": "touch"` and `"device": "iphone-black"` as for browser captures.
   Cut loads out by keeping the cursor still across the cut (end a part just after the click, start the next
   at the `changes` time when the page has appeared).
 - Lift on a phone floats the element wider than the device with even margins and dims the rest.
+- **Before/after** (`compare`): `shot` names another shot of the same capture (the "before"); the main screen
+  (`shot`, or the video) is the "after". Default `"mode": "slider"`: one device, before left of a divider with a
+  handle, labels in the screen's corners (`"labelsAt": "bottom"` moves them). `"split"` = divider position
+  (0..1, default 0.5). In a video, `"sweep": { "from": 1, "to": 0, "start": 13.2, "end": 14.6 }` slides the
+  divider in capture seconds: from 1 to 0 wipes the before away and reveals the after (the divider fades out
+  at the edges). `"mode": "side"`: two devices side by side, before left, labels centred under them; best
+  for stills of whole pages (16:9, padding ~0.05), since a slider hides half of each page.
+  Capture both states in one scenario (e.g. `{ "shot": "after" }`, toggle, `{ "shot": "before" }`).
 - Tips: phone stills 16:10 or 4:5, padding 0.07–0.1; for help-center sets keep one background and accent
   across all images; titles via `text` annotations; social: `4:5`, big title, `tilt` 10–15.
 

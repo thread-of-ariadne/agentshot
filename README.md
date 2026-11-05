@@ -87,6 +87,8 @@ recipe formats, tips) is [skill/agentshot/SKILL.md](skill/agentshot/SKILL.md).
 - **Backgrounds:** soft gradient presets with grain, any CSS background, your own photos with blur,
   any Unsplash photo (with your free access key) and public-domain paintings from The Met, the Art
   Institute of Chicago and the Cleveland Museum of Art, found by describing the place.
+- **Before/after:** a slider with a divider (fixed, or sweeping across in a video) or two devices side
+  by side, from two shots of one capture.
 - **Callouts:** lift (an element floats above the screen), glass loupe, numbered steps, arrows,
   outlines, blur and redaction for private data, titles in a dozen bundled fonts.
 - **Smooth capture:** web apps are captured frame by frame (the page clock is paused and

@@ -96,6 +96,17 @@ export type Recipe = {
   position?: [number, number];
   loupe?: Timed & { target: Target; anchor?: [number, number]; zoom?: number; size?: number; offset?: [number, number] };
   annotations?: Annotation[];
+  // before/after: another shot of the same capture left of a divider, the main screen right of it.
+  // split = divider position (0..1 of the screen width); sweep moves it in capture seconds (videos).
+  // mode 'side' puts the before shot in its own device on the left half instead (stills and videos).
+  compare?: {
+    shot: string;
+    mode?: 'slider' | 'side';
+    split?: number;
+    sweep?: { from: number; to: number; start: number; end: number };
+    labels?: [string, string];
+    labelsAt?: 'top' | 'bottom';
+  };
   // [x, y, w, h] in screen points: show only this part of the capture in the device (a desktop
   // recording of a whole monitor, say), keeping the frame and background visible. Its proportions
   // set the device shape; cuts can move it with their own crop (a hard switch, no camera ramp).
