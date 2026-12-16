@@ -22,6 +22,7 @@ Capture
   record start --name <capture> (--window "<title part>" | --screen <n>) [--fps 30] [--show-cursor | --isolated]
                                          --isolated (Windows): capture only this app window without overlays
                                          (--show-cursor burns the real cursor in: for sync checks)
+  record mark "<label>"                  mark this moment for inspect and storyboard "mark:<label>"
   record stop                            finish the running recording
   record --name <capture> --window "<title>" --duration <sec>   record for N seconds
   windows                                list visible windows to record
@@ -170,13 +171,15 @@ try {
       break;
     }
     case 'record': {
-      const rec = await import('../lib/record.mjs');
       const sub = pos[0];
+      if (sub === 'mark' && (pos.length !== 2 || Object.keys(opt).length)) fail('usage: agentshot record mark "Show result"');
+      const rec = await import('../lib/record.mjs');
       if (sub === 'start') done(await rec.start(opt));
+      else if (sub === 'mark') done(rec.mark(pos[1]));
       else if (sub === 'stop') done(await rec.stop());
       else if (sub === 'status') done(rec.status());
       else if (opt.duration) done(await rec.recordFor(opt));
-      else fail('usage: agentshot record start|stop|status, or agentshot record --name x --window "Title" --duration 10');
+      else fail('usage: agentshot record start|mark "<label>"|stop|status, or agentshot record --name x --window "Title" --duration 10');
       break;
     }
     case 'windows': {

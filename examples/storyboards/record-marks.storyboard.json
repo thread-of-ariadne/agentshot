@@ -1,0 +1,16 @@
+{
+  "name": "family-before-after",
+  "product": "daybook",
+  "capture": "demo-visit",
+  "size": "16:9",
+  "style": {
+    "device": "window",
+    "background": "linear-gradient(120deg, #E9E3FF, #DBD9FC)",
+    "pointer": "none"
+  },
+  "captionStyle": { "color": "#302557", "font": "Manrope" },
+  "beats": [
+    { "name": "All tasks", "action": "mark:Before filter", "show": "wide", "hold": 1.4, "caption": "Today's tasks" },
+    { "name": "Family", "action": "mark:Show result", "show": "wide", "hold": 2.4, "caption": "Just the family tasks" }
+  ]
+}

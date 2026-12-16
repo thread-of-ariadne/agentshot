@@ -20,6 +20,8 @@ export type Capture = {
   video?: string;
   pointer: { t: number; x: number; y: number; down: boolean }[];
   clicks: { t: number; x: number; y: number; kind: 'down' | 'click' }[];
+  // Scenario steps and manual recording marks, in capture seconds.
+  timeline?: { kind: string; start: number; end: number; mark?: string; note?: string; beat?: string; at?: number }[];
   shots: Record<string, { file: string; elements: Record<string, Box> }>;
   elements: Record<string, Box>;
 };
