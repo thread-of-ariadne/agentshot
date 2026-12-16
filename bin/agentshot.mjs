@@ -33,14 +33,14 @@ Capture
   describe <capture> [--from s] [--to s] [--no-ocr]
                                          what happens in a recording, as events: clicks, changes
                                          (where, switch/update/stream), still screens and the text
-                                         new on each (OCR, Windows); full data in describe.json
+                                         new on each (OS OCR: Windows, macOS); data in describe.json
 
 Directing
   storyboard build <storyboard.json> [--out recipe.json]
                                          beats ("click:<text>", "text:<text>", captions) -> a recipe:
                                          framing, camera moves, cut waits, holds; reports why
   storyboard sheet <recipe.json> [--out file.png]
-                                         one tile per shot as the viewer sees it, with captions
+                                         first frame, clicks and last frame of every take, as seen
   check <recipe.json>                    editing problems before rendering: short shots, jumps,
                                          seams on a changing screen, captions too short to read,
                                          clicks outside the crop, text cut by the frame
@@ -145,7 +145,8 @@ try {
       if (!pos[0]) fail('usage: agentshot check <recipe.json>');
       const { checkRecipe } = await import('../lib/direct.mjs');
       const { resolveRecipe } = await import('../lib/render.mjs');
-      done(await checkRecipe(resolveRecipe(readJson(pos[0]))));
+      // a recipe being worked on may not have its library name yet
+      done(await checkRecipe(resolveRecipe({ name: 'unnamed', ...readJson(pos[0]) })));
       break;
     }
     case 'import': {

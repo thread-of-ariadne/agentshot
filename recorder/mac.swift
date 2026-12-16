@@ -7,6 +7,7 @@
 //   agentshot-mac drive                                  JSON command per stdin line, JSON reply per line
 //   agentshot-mac record (--window <id> | --display <id>) --fps <n> --out <mp4> [--cursor]   "stop" on stdin ends it
 //   agentshot-mac snap (--window <id> | --rect x,y,w,h) --out <png>
+//   agentshot-mac ocr --list <file with one image path per line>            text with word boxes (Vision)
 //
 // Needs macOS 14+. Screen Recording permission (window titles, record, snap, waitStill) and
 // Accessibility permission (drive, raising windows) go to the app that runs the agent.
@@ -16,6 +17,7 @@ import AVFoundation
 import CoreMedia
 import ImageIO
 import ScreenCaptureKit
+import Vision
 
 setvbuf(stdout, nil, _IOLBF, 0)
 _ = NSApplication.shared
@@ -493,6 +495,49 @@ func snap() {
   }
 }
 
+// MARK: text (OCR)
+
+// Vision's boxes are normalised with the origin bottom-left; agentshot wants image pixels, top-left.
+func pixelBox(_ r: CGRect, _ w: Double, _ h: Double) -> [Any] {
+  [Int((Double(r.minX) * w).rounded()), Int(((1 - Double(r.maxY)) * h).rounded()),
+   Int((Double(r.width) * w).rounded()), Int((Double(r.height) * h).rounded())]
+}
+
+// One JSON line per image listed in --list (a path per line):
+// {"file", "lines": [{"text", "lang", "words": [[x, y, w, h, "word"], ...]}]}, like recorder/ocr.ps1.
+func ocr() {
+  guard let list = opt("list"), let text = try? String(contentsOfFile: list, encoding: .utf8) else { fail("--list <file> is required") }
+  for path in text.split(whereSeparator: \.isNewline).map(String.init) where !path.isEmpty {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+          let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+      emit(["file": path, "lines": [], "error": "cannot read the image"] as [String: Any])
+      continue
+    }
+    let w = Double(img.width), h = Double(img.height)
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    request.recognitionLanguages = ["ru-RU", "en-US"]
+    do { try VNImageRequestHandler(cgImage: img, options: [:]).perform([request]) } catch {
+      emit(["file": path, "lines": [], "error": error.localizedDescription] as [String: Any])
+      continue
+    }
+    var lines: [[String: Any]] = []
+    for observation in request.results ?? [] {
+      guard let candidate = observation.topCandidates(1).first else { continue }
+      let s = candidate.string
+      var words: [[Any]] = []
+      s.enumerateSubstrings(in: s.startIndex..<s.endIndex, options: .byWords) { word, range, _, _ in
+        guard let word = word, let box = try? candidate.boundingBox(for: range)?.boundingBox else { return }
+        words.append(pixelBox(box, w, h) + [word as Any])
+      }
+      if words.isEmpty { words.append(pixelBox(observation.boundingBox, w, h) + [s as Any]) }
+      lines.append(["text": s, "lang": "vision", "words": words])
+    }
+    emit(["file": path, "lines": lines] as [String: Any])
+  }
+}
+
 // MARK: main
 
 switch mode {
@@ -544,6 +589,8 @@ case "record":
   record()
 case "snap":
   snap()
+case "ocr":
+  ocr()
 default:
   fail("unknown mode '\(mode)'; see the header of recorder/mac.swift")
 }

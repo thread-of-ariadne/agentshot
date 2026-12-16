@@ -1,6 +1,6 @@
 // Self-test for macOS: builds the helper, checks permissions, then exercises windows, snap,
 // a desktop scenario (TextEdit: click, type non-ASCII text, waitStill, shot), manual record, frames,
-// inspect and, if a simulator is booted, sim snap / a short sim scenario. Prints one JSON summary;
+// inspect, describe with OCR (Vision) and, if a simulator is booted, sim snap / a short sim scenario. Prints one JSON summary;
 // look at the files it lists. Usage: node scripts/selftest-mac.mjs
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -86,6 +86,11 @@ if (run.ok) {
   check('stills are viewport x scale pixels', px && Math.abs(px - ins.viewport.width * ins.scale) <= 2, { px, viewport: ins.viewport, scale: ins.scale });
   const fr = shot('frames', 'mac-selftest-desktop');
   check('frames: contact sheet', fr.ok && fs.existsSync(fr.file ?? ''), fr.file ?? fr.error);
+  // describe reads the screen's text with Vision: the typed line must be found
+  const ds = shot('describe', 'mac-selftest-desktop');
+  check('describe: OCR on (Vision)', ds.ok && ds.ocr, ds.error ?? ds.ocr);
+  const said = (ds.events ?? []).join('\n');
+  check('describe: OCR reads the typed text', /Gr(ü|u)(ß|ss)e|caf(é|e)|Hello 123/.test(said), said.slice(0, 400));
 }
 
 const rec = shot('record', '--name', 'mac-selftest-record', '--window', 'shot-selftest', '--duration', '3');
