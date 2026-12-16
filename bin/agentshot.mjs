@@ -19,7 +19,8 @@ Capture
                                          app; a scenario with "simulator" taps/swipes/types via idb
   import <file> --name <capture> [--device iphone|desktop] [--scale 3]
                                          bring in a screenshot or screen recording
-  record start --name <capture> (--window "<title part>" | --screen <n>) [--fps 30] [--show-cursor]
+  record start --name <capture> (--window "<title part>" | --screen <n>) [--fps 30] [--show-cursor | --isolated]
+                                         --isolated (Windows): capture only this app window without overlays
                                          (--show-cursor burns the real cursor in: for sync checks)
   record stop                            finish the running recording
   record --name <capture> --window "<title>" --duration <sec>   record for N seconds
@@ -36,6 +37,9 @@ Capture
                                          new on each (OS OCR: Windows, macOS); data in describe.json
 
 Directing
+  replay <capture> --url <page> --out <scenario.json> [--viewport x,y,w,h] [--scale 2] [--name <new>] [--from s --to s]
+                                         draft a high-resolution browser scenario from logged clicks
+                                         (review it before capture; no actions are performed)
   storyboard build <storyboard.json> [--out recipe.json]
                                          beats ("click:<text>", "text:<text>", captions) -> a recipe:
                                          framing, camera moves, cut waits, holds; reports why
@@ -122,6 +126,14 @@ try {
         stills: d.states.length,
         events: lines,
       });
+      break;
+    }
+    case 'replay': {
+      if (!pos[0] || typeof opt.url !== 'string' || typeof opt.out !== 'string') {
+        fail('usage: agentshot replay <capture> --url <page> --out <scenario.json> [--viewport x,y,w,h] [--scale 2] [--name <new>]');
+      }
+      const { replay } = await import('../lib/replay.mjs');
+      done(replay(pos[0], opt));
       break;
     }
     case 'storyboard': {

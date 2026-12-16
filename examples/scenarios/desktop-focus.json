@@ -1,0 +1,56 @@
+{
+ "name": "daybook-focus",
+ "url": "demo-app/desktop.html",
+ "block": ["fonts.googleapis.com", "fonts.gstatic.com"],
+ "device": "desktop",
+ "viewport": {
+  "width": 1144,
+  "height": 680
+ },
+ "scale": 3,
+ "fps": 60,
+ "timing": "step",
+ "frameFormat": "png",
+ "pointerStart": [
+  577,
+  325
+ ],
+ "steps": [
+  {
+   "shot": "start"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "click": "filter",
+   "duration": 0.57
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "shot": "menu"
+  },
+  {
+   "click": "opt-family",
+   "duration": 0.33
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "shot": "chosen"
+  },
+  {
+   "click": "filter",
+   "duration": 0.33
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "shot": "result"
+  }
+ ]
+}
