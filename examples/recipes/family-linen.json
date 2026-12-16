@@ -1,0 +1,136 @@
+{
+ "name": "family-linen",
+ "product": "daybook",
+ "capture": "daybook-focus",
+ "size": "16:9",
+ "fps": 60,
+ "crf": 13,
+ "device": "none",
+ "crop": [
+  1,
+  0,
+  1142,
+  607
+ ],
+ "padding": 0.045,
+ "position": [
+  0.5,
+  0.537
+ ],
+ "background": "radial-gradient(ellipse at 87% 2%, #F8DDE9, transparent 60%), linear-gradient(114deg, #E9E3FF, #DBD9FC)",
+ "pointer": "cursor",
+ "cursorMotion": "smooth",
+ "cursorSize": 1.04,
+ "cuts": [
+  {
+   "name": "Open Filter",
+   "from": 0,
+   "to": 1.07,
+   "speed": 0.8916667
+  },
+  {
+   "name": "Select Family",
+   "from": 1.07,
+   "to": 2.26,
+   "speed": 0.9916667
+  },
+  {
+   "name": "Three tasks",
+   "from": 2.26,
+   "to": 4.31,
+   "speed": 0.9916667
+  }
+ ],
+ "tail": 1.53,
+ "zoom": [
+  {
+   "target": [
+    682,
+    86
+   ],
+   "start": 1.22,
+   "end": 2.55,
+   "scale": 1.08
+  }
+ ],
+ "annotations": [
+  {
+   "type": "text",
+   "text": "Filter by label",
+   "at": [
+    0.5,
+    0.019
+   ],
+   "size": 0.041,
+   "font": "Manrope",
+   "color": "#302557",
+   "end": 3.14
+  },
+  {
+   "type": "text",
+   "text": "Three family tasks for today",
+   "motion": "pop",
+   "fade": 0.26,
+   "at": [
+    0.5,
+    0.019
+   ],
+   "size": 0.041,
+   "font": "Manrope",
+   "color": "#302557",
+   "start": 3.49
+  },
+  {
+   "type": "spotlight",
+   "target": [
+    744,
+    100,
+    240,
+    34
+   ],
+   "pad": 2,
+   "color": "#df4d86",
+   "dim": 0.24,
+   "start": 1.34,
+   "end": 2.44
+  },
+  {
+   "type": "spotlight",
+   "target": [
+    270,
+    74,
+    838,
+    135
+   ],
+   "pad": 5,
+   "color": "#df4d86",
+   "dim": 0.18,
+   "start": 3.72
+  }
+ ],
+ "audio": {
+  "focus": true,
+  "music": {
+   "src": "synth:linen",
+   "seed": 1,
+   "bpm": 100,
+   "volume": 0.4,
+   "fadeIn": 0.035,
+   "fadeOut": 0.74,
+   "duck": 0.19
+  },
+  "effects": [
+   {
+    "src": "synth:press",
+    "at": "clicks",
+    "seed": 7,
+    "vary": true
+   },
+   {
+    "src": "synth:detent",
+    "at": "click#3",
+    "seed": 1
+   }
+  ]
+ }
+}

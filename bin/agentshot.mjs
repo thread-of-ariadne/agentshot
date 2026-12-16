@@ -54,7 +54,7 @@ Render & library
   sounds                                 list built-in music and effects
   sounds --out <new-directory> [--seed 1] export the full sound library with an offline player
   sounds <id> --out <new.wav> [--seed 1] [--bpm 100]
-                                         synthesize locally (BPM for music only)
+                                         render a recorded or synth preset locally (BPM for music only)
   render <recipe.json>... [--note "..."] [--by <agent>] [--copy-to <dir|file>]
   pack <recipe.json>... --out <new-directory> [--note "..."] [--by <agent>]
                                          render versions and export an offline release kit with

@@ -2,7 +2,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Capture, Cut, Music, SoundEffect, Soundtrack } from './lib/types';
 
-export type Preset = { id: string; kind: 'music' | 'effect'; title: string; description: string; bpm?: number; duration?: number; group?: 'foley' };
+export type Preset = {
+  id: string; kind: 'music' | 'effect'; title: string; description: string; bpm?: number; duration?: number;
+  group?: 'foley' | 'field' | 'session'; level?: number;
+};
 type Props = {
   sounds: Preset[];
   track: Soundtrack | false | undefined;
@@ -33,13 +36,15 @@ export function SoundPanel({ sounds, track, sourceTime, canCue, cap, cuts, playi
   const kept = (t: number) => cuts.some((c) => t >= c.from && t < c.to);
   const clicks = cap.clicks.map((c, i) => ({ t: c.t, n: i + 1 })).filter((c) => kept(c.t));
   const marks = [...new Set(cap.timeline?.flatMap((e) => e.kind === 'mark' && e.mark && kept(e.start) ? [e.mark] : []))];
-  const [picked, setPicked] = useState('pop');
+  const [picked, setPicked] = useState(() => sounds.some((s) => s.id === 'press') ? 'press' : 'pop');
   const [variant, setVariant] = useState(1);
   const [listening, setListening] = useState('');
   const [failed, setFailed] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
   const current = sounds.find((s) => 'synth:' + s.id === music?.src);
   const cue = sounds.find((s) => s.id === picked);
+  const focus = audio.focus ?? !effects.length;
+  const groups = [['Recorded', 'field'], ['Interface', undefined], ['Foley', 'foley']] as const;
   const patch = (p: Partial<Music>) => music && change({ ...audio, music: { ...music, ...p } });
   const update = (index: number, p: Partial<SoundEffect>) =>
     change({ ...audio, effects: effects.map((e, i) => i === index ? { ...e, ...p } : e) });
@@ -52,13 +57,13 @@ export function SoundPanel({ sounds, track, sourceTime, canCue, cap, cuts, playi
   };
   useEffect(() => () => { player.current?.pause(); }, []);
   useEffect(() => { if (playing) stop(); }, [playing]);
-  const listen = (url: string) => {
+  const listen = (url: string, level: number) => {
     stop();
     if (url === listening) return;
     pause();
     setFailed(false);
     const a = new Audio(url);
-    a.volume = 0.6;
+    a.volume = level;
     player.current = a;
     setListening(url);
     a.onended = () => { if (player.current === a) stop(); };
@@ -66,30 +71,38 @@ export function SoundPanel({ sounds, track, sourceTime, canCue, cap, cuts, playi
       if (player.current === a) { setFailed(true); stop(); }
     });
   };
-  const play = (title: string, url: string) => <button className="listen" aria-label={'Listen to ' + title}
-    aria-pressed={listening === url} onClick={() => listen(url)}>
+  const play = (title: string, url: string, level: number) => <button className="listen" aria-label={'Listen to ' + title}
+    aria-pressed={listening === url} onClick={() => listen(url, level)}>
     {listening === url ? '■' : '▶'}
   </button>;
   const add = (at: SoundEffect['at']) => {
     stop();
-    change({ ...audio, effects: [...effects,
-      { src: 'synth:' + picked, seed: variant, at, volume: 0.48, ...(at === 'clicks' ? { vary: true } : {}) }] });
+    change({ ...audio, focus, effects: [...effects,
+      { src: 'synth:' + picked, seed: variant, at, volume: cue?.level ?? 0.32, ...(at === 'clicks' ? { vary: true } : {}) }] });
   };
 
-  return <>
-    <h3>Music {music && <button className="quiet" onClick={() => { stop(); change({ ...audio, music: false }); }}>Remove</button>}</h3>
-    <div className="music-list">{sounds.filter((s) => s.kind === 'music').map((s) => {
+  const albums = (recorded: boolean) => sounds
+    .filter((s) => s.kind === 'music' && (s.group === 'session') === recorded)
+    .map((s) => {
       const active = s.id === current?.id;
+      const volume = active ? music?.volume ?? s.level ?? 0.25 : s.level ?? 0.3;
       return <div key={s.id} className={'album ' + s.id} data-selected={active} title={s.description}>
-        {play(s.title, takeUrl(s.id, seed, active ? bpm : undefined))}
+        {play(s.title, takeUrl(s.id, seed, active ? bpm : undefined), volume)}
         <button className="pick" aria-pressed={active} onClick={() => {
           stop();
-          change({ ...audio, music: { ...music, src: 'synth:' + s.id, seed, bpm: s.bpm, volume: music?.volume ?? 0.36 } });
+          if (!active) change({ ...audio, music: { ...music, src: 'synth:' + s.id, seed, bpm: s.bpm, volume } });
         }}>
           <b>{s.title}</b><small>{active ? bpm : s.bpm} BPM</small><span>{active ? '✓' : '+'}</span>
         </button>
       </div>;
-    })}</div>
+    });
+  return <>
+    <h3>Music {music && <button className="quiet" onClick={() => { stop(); change({ ...audio, music: false }); }}>Remove</button>}</h3>
+    <div className="music-list">{albums(true)}</div>
+    <details className="synth-themes" open={!!current && !current.group}>
+      <summary>Synth themes</summary>
+      <div className="music-list">{albums(false)}</div>
+    </details>
     {failed && <p className="warning">Could not play the take. Check the preview server.</p>}
     {music && <>
       <p className="footnote">{current?.description ?? music.src}</p>
@@ -105,7 +118,7 @@ export function SoundPanel({ sounds, track, sourceTime, canCue, cap, cuts, playi
           <output>{bpm}</output>
         </label>
       </>}
-      <Level name="Music level" value={music.volume ?? 0.25} set={(volume) => patch({ volume })} />
+      <Level name="Music level" value={music.volume ?? current?.level ?? 0.25} set={(volume) => patch({ volume })} />
       <div title="Lower the music briefly under sound effects">
         <Level name="Ducking" value={music.duck ?? 0} set={(duck) => patch({ duck })} />
       </div>
@@ -120,11 +133,15 @@ export function SoundPanel({ sounds, track, sourceTime, canCue, cap, cuts, playi
       </details>
     </>}
     <h3>Sound effects <small>Source {sourceTime.toFixed(2)} s</small></h3>
+    <label className="control">One effect at a time
+      <input type="checkbox" checked={focus} onChange={(e) => change({ ...audio, focus: e.target.checked })} />
+    </label>
+    {focus && <p className="footnote">Specific cues replace nearby clicks. The previous effect fades before the next.</p>}
     <div className="edit-row">
-      {play(cue?.title ?? picked, takeUrl(picked, variant))}
+      {play(cue?.title ?? picked, takeUrl(picked, variant), cue?.level ?? 0.32)}
       <select aria-label="Sound effect" value={picked} onChange={(e) => { stop(); setPicked(e.target.value); }}>
-        {['Interface', 'Foley'].map((group) => <optgroup key={group} label={group}>
-          {sounds.filter((s) => s.kind === 'effect' && (s.group === 'foley') === (group === 'Foley'))
+        {groups.map(([label, group]) => <optgroup key={label} label={label}>
+          {sounds.filter((s) => s.kind === 'effect' && s.group === group)
             .map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </optgroup>)}
       </select>
@@ -151,7 +168,8 @@ export function SoundPanel({ sounds, track, sourceTime, canCue, cap, cuts, playi
         <small title={String(e.at)}>{e.at === 'clicks' ? 'Every click' : typeof e.at === 'number' ? e.at.toFixed(2) + ' s' : e.at}</small>
         <button className="quiet" aria-label={`Remove sound ${i + 1}`} onClick={() => change({ ...audio, effects: effects.filter((_, n) => n !== i) })}>Remove</button>
       </div>
-      <Level name="Level" value={e.volume ?? 0.65} set={(volume) => update(i, { volume })} />
+      <Level name="Level" value={e.volume ?? sounds.find((s) => 'synth:' + s.id === e.src)?.level ?? 0.65}
+        set={(volume) => update(i, { volume })} />
       {e.src.startsWith('synth:') && e.at === 'clicks' && <label className="control">Vary each click
         <input type="checkbox" checked={e.vary ?? false} onChange={(ev) => update(i, { vary: ev.target.checked })} />
       </label>}

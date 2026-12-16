@@ -53,6 +53,13 @@ try {
   assert.ok(level(1.78) > 50 && level(1.78) < level(1.43) / 2);
 
   const music = envelope(mix({ music: { src } }, opts));
+  // The next event is in another source group. Its onset must cut the old tail
+  // even when levels differ, without silently changing existing layered recipes.
+  const pair = { effects: [{ src, at: 0.25 }, { src: 'synth:press', at: 0.29, volume: 0.001 }] };
+  const layered = envelope(mix(pair));
+  const focused = envelope(mix({ ...pair, focus: true }));
+  assert.ok(layered(0.31) > 400 && focused(0.31) < 10);
+  assert.ok(focused(0.253) > 400);
   assert.ok(music(3.1) > 50 && music(3.1) < music(2.5) / 2);
   assert.ok(music(0.01) < music(0.5) / 3);
   const once = envelope(mix({ music: { src, loop: false, fadeIn: 0, fadeOut: 0 } }, opts));

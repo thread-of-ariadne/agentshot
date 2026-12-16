@@ -7,7 +7,9 @@ const rate = 48000;
 const music = sounds.filter((s) => s.kind === 'music');
 const effects = sounds.filter((s) => s.kind === 'effect');
 const foley = effects.filter((s) => s.group === 'foley');
-assert.ok(music.length >= 5 && effects.length >= 27);
+assert.ok(music.length >= 8 && effects.length >= 34);
+assert.equal(music.filter((s) => s.group === 'session').length, 3);
+assert.equal(effects.filter((s) => s.group === 'field').length, 7);
 for (const id of ['shutter', 'page', 'mouse', 'typewriter', 'glass', 'wood', 'zipper']) {
   assert.ok(foley.some((s) => s.id === id), 'missing foley cue ' + id);
 }
@@ -45,7 +47,12 @@ for (const spec of sounds) {
   }
   const rms = Math.sqrt(energy / pcm.length) / 32768;
   assert.ok(peak < 29500, id + ' lacks headroom');
-  assert.ok(loop ? rms > 0.11 && rms < 0.19 : rms > 0.04 && rms < 0.1, id + ' level');
+  if (spec.group === 'field' || spec.group === 'session') {
+    assert.ok(spec.level > 0 && spec.level < 1, id + ' mix level');
+    assert.ok(loop ? rms > 0.065 && rms < 0.22 : rms > 0.015 && rms < 0.14, id + ' recorded level');
+  } else {
+    assert.ok(loop ? rms > 0.11 && rms < 0.19 : rms > 0.04 && rms < 0.1, id + ' level');
+  }
   assert.ok(side > 0, id + ' has identical channels');
   if (spec.group === 'foley') {
     // At least two distinct high-energy moments separated by 60 ms.

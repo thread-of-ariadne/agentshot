@@ -49,6 +49,26 @@ test('named cues match repeated marks and original click numbers across cuts', (
   assert.throws(() => plan('click#3'), /click#2/);
 });
 
+test('one effect at a time gives specific cues priority on both sides of a click', () => {
+  const cap = { duration: 2, clicks: [{ t: 0.1 }, { t: 0.5 }, { t: 0.55 }, { t: 1 }] };
+  const effects = [
+    { src: 'synth:press', at: 'clicks', vary: true },
+    { src: 'synth:knock', at: 0.09 },
+    { src: 'synth:leaf', at: 0.14 },
+    { src: 'synth:ratchet', at: 1.08 },
+    { src: 'synth:clasp', at: 1.08 },
+  ];
+  const plan = (focus) => audioPlan({ audio: { effects, focus } }, cap);
+  assert.deepEqual(plan(undefined), plan(false));
+  assert.equal(plan(false).tracks.length, 8);
+  const { tracks } = plan(true);
+  assert.deepEqual(tracks.map((t) => t.source.preset), ['knock', 'leaf', 'press', 'clasp']);
+  assert.equal(tracks[0].limit, 2400);
+  assert.equal(tracks[2].source.seed, 2);
+  assert.equal(tracks[2].volume, 0.26);
+  assert.throws(() => plan(1), /audio.focus/);
+});
+
 test('preview handles markers, trim, undo, speed, split, sound remix, extraction and JSON export', async (t) => {
   fs.mkdirSync(CAPTURES, { recursive: true });
   const dir = fs.mkdtempSync(path.join(CAPTURES, 'studio-preview-'));
@@ -95,6 +115,10 @@ test('preview handles markers, trim, undo, speed, split, sound remix, extraction
   await ready();
   assert.equal(await scrub.getAttribute('max'), '44');
   await click('Sound');
+  assert.equal(await page.getByLabel('Sound effect', { exact: true }).inputValue(), 'press');
+  await page.locator('.linen .pick').click();
+  assert.equal(await page.getByLabel('Music level').inputValue(), '40');
+  await page.locator('.synth-themes summary').click();
   await page.locator('.coast .pick').click();
   await click('Next take');
   await page.getByLabel('Sound effect', { exact: true }).selectOption('wood');
@@ -110,6 +134,7 @@ test('preview handles markers, trim, undo, speed, split, sound remix, extraction
   await click('Download JSON');
   const saved = readJson(await (await downloading).path());
   assert.equal(saved.audio.music.seed, 2);
+  assert.equal(saved.audio.focus, true);
   assert.equal(saved.audio.effects[0].src, 'synth:wood');
   assert.deepEqual(saved.audio.effects.map((e) => e.at), ['clicks', 'mark:Reveal', 'click#1']);
   assert.deepEqual(saved.cuts.map((c) => [c.from, c.to]), [[0, 1], [1, 2]]);

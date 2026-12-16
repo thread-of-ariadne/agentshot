@@ -76,6 +76,11 @@
 .album.velvet { --art: linear-gradient(140deg, #e193b0, #753e75); }
 .album.halo { --art: linear-gradient(140deg, #a5b7ea, #5768af); }
 .album.arcade { --art: linear-gradient(140deg, #7a46d6, #221659); }
+.album.linen { --art: repeating-linear-gradient(124deg, #936434 0 3px, #b88850 3px 6px); }
+.album.carbon { --art: repeating-linear-gradient(72deg, #1d2732 0 6px, #49627c 6px 9px); }
+.album.vellum { --art: repeating-radial-gradient(circle at 85% 20%, #527568 0 4px, #739987 4px 5px); }
+.synth-themes { margin: 8px 0; }
+.synth-themes .music-list { margin-top: 6px; }
 .editor .listen { flex: none; width: 32px; height: 32px; padding: 0; background: var(--art, #6658cb); color: white; font-size: 11px; }
 .editor .listen[aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px #a197df; }
 .cue { margin-top: 12px; padding: 6px 10px; background: #f2f0e9; border-radius: 9px; }

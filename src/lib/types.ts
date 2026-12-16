@@ -38,7 +38,7 @@ export type Music = {
 export type SoundEffect = {
   src: string; seed?: number; at: number | 'clicks' | `click#${number}` | `mark:${string}`; volume?: number; vary?: boolean;
 };
-export type Soundtrack = { music?: Music | false; effects?: SoundEffect[] };
+export type Soundtrack = { music?: Music | false; effects?: SoundEffect[]; focus?: boolean };
 
 // crop: [x, y, w, h] in screen points — the part of the capture shown in the device while this
 // part plays (overrides the recipe's crop). The device keeps one size for the whole video: a crop

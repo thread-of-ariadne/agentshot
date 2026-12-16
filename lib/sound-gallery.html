@@ -31,12 +31,23 @@ svg { width: 17px; height: 17px; flex: none }
 #stop:hover, .actions > :hover { background: #36363b; color: white }
 h1, h2, p { margin: 0 }
 h1 { font-size: clamp(40px, 5vw, 66px); line-height: 1.1; letter-spacing: -.06em; margin: 0 0 10px }
-.intro { padding: 36px 0 28px }
+.intro { padding: 36px 0 28px; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap }
+#library { display: flex; border-radius: 12px; background: #242428; padding: 4px; gap: 3px; max-width: 100% }
+#library button { min-height: 39px; padding: 0 15px; color: #ceced5; font-weight: 600 }
+#library button span { font: 12px ui-monospace, Consolas, monospace; opacity: .8 }
+#library button:hover { background: #37373b }
+#library button[aria-pressed=true] { background: var(--lime); color: #181917 }
 p { color: #b6b6bf }
 h2 { font-size: 21px; letter-spacing: -.7px; font-weight: 650 }
 .count { margin-left: 9px; color: var(--lime) }
 .tag { text-transform: uppercase; letter-spacing: 1px; font-size: 11px }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(204px, 100%), 1fr)); gap: 14px; margin: 15px 0 34px }
+.music .grid { grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr)) }
+.featured .cover { aspect-ratio: 2.4; max-height: 190px }
+.featured .title { font-size: 20px }
+.music .featured .meta { font-size: 13px }
+.music .featured p { font-size: 14px }
+.featured .actions > * { font-size: 13px }
 article { display: flex; flex-direction: column; min-width: 0; border-radius: 15px; background: #1d1d21; box-shadow: inset 0 0 0 1px #303035; overflow: hidden }
 article.active { box-shadow: inset 0 0 0 2px var(--ink) }
 article:focus-within { outline: 1px solid #777 }
@@ -51,7 +62,7 @@ article:focus-within { outline: 1px solid #777 }
 .music .active .play { background: white }
 .music .trigger { flex-direction: column; padding: 7px; align-items: stretch; gap: 0 }
 .title { overflow-wrap: anywhere; font-weight: 650; letter-spacing: -.4px; font-size: 17px }
-.music .row { margin: 10px 7px 0; gap: 4px }
+.music .trigger .row { margin: 10px 7px 0; gap: 4px }
 .music .meta { font-size: 11px; color: var(--ink); white-space: nowrap }
 .music p { font-size: 13px; padding: 0 14px 12px; flex: 1 }
 .actions { gap: 4px; padding: 5px 8px 7px; border-top: 1px solid #ffffff0f }
@@ -75,9 +86,14 @@ footer { color: var(--muted); font-size: 13px; padding-bottom: 28px }
   label { order: 1; flex: 1 0 45%; margin: 0; gap: 5px; font-size: 12px }
   input { flex: 1; min-width: 30px; width: 0 }
   .intro { padding: 24px 0 22px }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(min(158px, 100%), 1fr)); gap: 10px }
+  #library { width: 100% }
+  #library button { padding: 0 6px; font-size: 13px; flex: 1 }
+  .grid, .music .grid { grid-template-columns: repeat(auto-fill, minmax(min(158px, 100%), 1fr)); gap: 10px }
+  .music .featured { grid-template-columns: repeat(auto-fit, minmax(min(212px, 100%), 1fr)) }
+  .featured .cover { aspect-ratio: 3.1 }
+  .featured .title { font-size: 18px }
   .title { font-size: 15px }
-  .music .row { margin: 8px 3px 0; flex-wrap: wrap }
+  .music .trigger .row { margin: 8px 3px 0; flex-wrap: wrap }
   .music p { padding: 0 10px 10px; font-size: 12px }
   .actions { gap: 0; padding: 4px }
   .actions > * { gap: 4px; min-height: 38px; font-size: 11px }
@@ -85,29 +101,35 @@ footer { color: var(--muted); font-size: 13px; padding-bottom: 28px }
   .pulse { width: 22px }
   .tag { font-size: 10px }
 }
-@media(max-width: 370px) { .grid { grid-template-columns: repeat(2, 1fr) } .pulse, .tag { display: none } }
+@media(max-width: 370px) {
+  .grid, .music .grid:not(.featured) { grid-template-columns: repeat(2, 1fr) }
+  .pulse, .tag { display: none }
+}
 </style>
 </head>
 <body>
 <header>
   <nav aria-label="Playback controls">
     <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span>agentshot</div>
-    <label>Music <input type="range" id="music" value="25" aria-label="Music volume"><output>25%</output></label>
-    <label>Effects <input type="range" id="effect" value="65" aria-label="Effects volume"><output>65%</output></label>
+    <label>Music <input type="range" id="music" value="100" max="150" aria-label="Music volume" aria-describedby="mix"><output>100%</output></label>
+    <label>Effects <input type="range" id="effect" value="100" max="150" aria-label="Effects volume" aria-describedby="mix"><output>100%</output></label>
     <button id="stop" title="Stop all (Esc)">Stop all</button>
   </nav>
 </header>
 <main>
   <div class="intro">
-    <h1>Sound studio</h1>
-    <p>Start a loop and tap effects over it. Copy a preset with your mix level straight into a recipe.</p>
+    <div>
+      <h1>Sound studio</h1>
+      <p id="mix">100% uses each preset’s mix level. Copy JSON to keep your adjustments.</p>
+    </div>
+    <div id="library" role="group" aria-label="Sound library"></div>
   </div>
   <section class="music">
-    <div class="row"><h2>Music loops<span class="count"></span></h2><span class="tag">One at a time</span></div>
+    <div class="row"><h2>Music loops<span class="count"></span></h2><span class="tag">Play on repeat</span></div>
     <div class="grid"></div>
   </section>
   <section class="effect">
-    <div class="row"><h2>Sound effects<span class="count"></span></h2><span class="tag">Tap to layer</span></div>
+    <div class="row"><h2>Sound effects<span class="count"></span></h2><span class="tag">One at a time</span></div>
     <div class="grid"></div>
   </section>
   <footer>Paste music into <code>audio.music</code> and effects into <code>audio.effects[]</code>. Change <code>at</code> from "clicks" to a time in seconds for a single cue. If a WAV opens in a tab, right-click its link and choose “Save link as”.</footer>
@@ -128,7 +150,63 @@ function icon(name) {
 // Each cover is a small geometric print. The local WAV files need no companion images.
 const colors = ['#76e0d1', '#ff926b', '#d2abff', '#d3fc83', '#ff93c4'];
 const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
-function cover(id) {
+const sessionColors = {
+  linen: ['#ffbd91', '#ba6f6b', '#ffdc9e', '#e08054', '#913e37', '#501f29', '#fff2bf'],
+  carbon: ['#83d8ff', '#102845', '#89ccde', '#47698d', '#184165', '#0b152a', '#c4f6ff'],
+  vellum: ['#ddeda3', '#77b4a1', '#ecda8d', '#6f9576', '#255149', '#0a282f', '#ffffbf'],
+};
+function landscape(palette, index) {
+  const [, top, horizon, far, middle, near, sun] = palette;
+  const night = palette === sessionColors.carbon;
+  const meadow = palette === sessionColors.vellum;
+  const x = night ? 124 : meadow ? 183 : 238;
+  const sky = 'sky' + index;
+  const light = repeat(34, i => {
+    const width = 8 + (i * 13 % 29) * (1 + i / 28);
+    return `<path d="M${x - width / 2 + Math.sin(i * 32) * 7} ${87 + i * 1.8}h${width}" stroke="${sun}" opacity="${.78 - i / 46}"/>`;
+  });
+  let scene;
+  if (night) {
+    const skyline = repeat(29, i => {
+      const y = 81 - (i * 19 % 34) - (i % 7 === 0 ? 20 : 0);
+      return `<rect x="${13 * i}" y="${y}" width="14" height="${88 - y}" fill="${far}"/>`;
+    });
+    const lights = repeat(52, i => `<path d="M${(i * 109) % 360} ${78 + i % 4 * 2}h${1 + i % 4}" stroke="${sun}" opacity=".66"/>`);
+    scene = `${skyline}
+      <path d="M0 86V42h38v20h19v10h33v-8h8v11h51V60h24v10h11v-8h17V37h11v-9h9v9h12v36h17V58h6V41h15v17h5v10h10V53h30V34h33v19h11v33Z" fill="${middle}"/>
+      ${lights}${light}
+      <path d="M0 76Q96 117 360 83v5Q98 122 0 81ZM0 110L110 124 59 133 131 154H0ZM360 68L195 112 293 109 155 154H360Z" fill="${near}"/>
+      <path d="M207 60v64m11-64v64m-62-29v25m-87-26v17" stroke="${near}" stroke-width="4"/>`;
+  } else if (meadow) {
+    const trees = repeat(9, i => {
+      const h = 16 + (i * 17 % 36);
+      return `<path transform="translate(${223 + 18 * i} ${105 - i * 2}) scale(${h / 40})" d="M0 0v-24" stroke="${near}" stroke-width="2"/><ellipse cx="${223 + 18 * i}" cy="${104 - i * 2 - h / 2}" rx="${h / 9}" ry="${h / 2}" fill="${near}"/>`;
+    });
+    scene = `<path d="M0 63Q60 28 150 70T360 54V154H0Z" fill="${far}"/>
+      <path d="M0 99Q109 97 202 63T360 47V154H0Z" fill="${middle}"/>
+      <path d="M0 75Q86 62 219 107T360 107V154H0Z" fill="${far}"/>
+      ${trees}<path d="M0 131Q145 145 216 108T360 90V154H0Z" fill="${near}"/>
+      <path d="M40 118Q155 92 218 124T355 136M0 111Q95 76 189 104" stroke="${horizon}" opacity=".5" fill="none"/>`;
+  } else {
+    scene = `<path d="M0 56L48 35 81 53 94 51 149 73 188 63 225 74 298 42 310 46 336 28 360 40V86H0Z" fill="${far}"/>
+      <path d="M0 51Q96 88 159 84L197 81Q289 71 360 48V86H0Z" fill="${middle}"/>
+      ${light}
+      <path d="M0 68L45 80 72 92 134 99 25 103 150 120 175 135 240 154H0ZM360 67L337 82 275 96 350 98 264 117 301 121 198 154H360Z" fill="${near}"/>`;
+  }
+  return `<svg class="art" viewBox="0 0 360 154" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="${sky}" x2="0" y2="1">
+        <stop stop-color="${top}"/><stop offset=".58" stop-color="${horizon}"/><stop offset="1" stop-color="${middle}"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 0h360v154H0z" fill="url(#${sky})"/>
+    <circle cx="${x}" cy="60" r="44" fill="${sun}" opacity=".09"/>
+    <circle cx="${x}" cy="60" r="30" fill="${sun}"/>
+    ${scene}
+  </svg>`;
+}
+function cover(id, palette, index) {
+  if (palette) return landscape(palette, index);
   const art = {
     coast: '<circle cx="142" cy="39" r="26" fill="#fcffcd" stroke="none"/>' +
       repeat(14, i => `<path d="M-8 ${55 + i * 6} q34 -30 105 0t120 -11" stroke-width="3"/>`),
@@ -153,13 +231,39 @@ function notify(text) {
   clearTimeout(timer);
   timer = setTimeout(() => notice.textContent = '', 2500);
 }
-const active = new Set();
-let currentMusic;
-const level = kind => Number(document.getElementById(kind).value) / 100;
+const active = {};
+let paused;
+function clearPause() {
+  if (paused) paused.meter.style.width = '0%';
+  paused = undefined;
+}
+function level(sound) {
+  const base = sound.level ?? (sound.kind === 'music' ? .25 : .65);
+  const percent = Number(document.getElementById(sound.kind).value);
+  return Math.min(1, +(base * percent / 100).toFixed(6));
+}
+
+// Local file: WAVs are silent through a Web Audio source in Chrome. Fade the
+// outgoing element itself so even a rapid retrigger can finish its own release.
+function release(audio) {
+  if (audio.ended || audio.paused) return;
+  if (!audio.currentTime || !audio.volume) return audio.pause();
+  const from = audio.volume;
+  const start = performance.now();
+  const duration = audio.loop ? 120 : 56;
+  const fade = setInterval(() => {
+    const t = Math.min(1, (performance.now() - start) / duration);
+    audio.volume = from * (1 + Math.cos(Math.PI * t)) / 2;
+    if (t === 1 || audio.ended) {
+      clearInterval(fade);
+      audio.pause();
+    }
+  }, 4);
+}
 async function copy(sound) {
   const { kind, id, seed, bpm, title } = sound;
   const settings = kind === 'music' ? { bpm, loop: true } : { at: 'clicks' };
-  const value = JSON.stringify({ src: 'synth:' + id, seed, ...settings, volume: level(kind) });
+  const value = JSON.stringify({ src: 'synth:' + id, seed, ...settings, volume: level(sound) });
   try {
     await navigator.clipboard.writeText(value);
     notify(title + ' JSON copied');
@@ -171,11 +275,12 @@ function card(sound, index) {
   const { kind, title, id, file, bpm, duration, description, bytes } = sound;
   const music = kind === 'music';
   const el = document.createElement('article');
-  el.style.setProperty('--ink', colors[index % colors.length]);
+  const palette = sound.group === 'session' && (sessionColors[id] || sessionColors.linen);
+  el.style.setProperty('--ink', palette ? palette[0] : colors[index % colors.length]);
   const play = `<span class="play">${icon('play')}</span>`;
   const name = '<span class="title"></span>';
   const preview = music
-    ? `<span class="cover">${cover(id)}${play}<span class="meter"></span></span>
+    ? `<span class="cover">${cover(id, palette, index)}${play}<span class="meter"></span></span>
        <span class="row">${name}<span class="meta"></span></span>`
     : `${play}<span>${name}<span class="meta"></span></span>${pulse(index)}`;
   el.innerHTML = `<button class="trigger">${preview}</button>${music ? '<p></p>' : ''}
@@ -184,7 +289,7 @@ function card(sound, index) {
       <a target="_blank" rel="noopener" download>${icon('download')} WAV</a>
     </div>`;
   el.querySelector('.title').textContent = title;
-  el.querySelector('.meta').textContent = music ? (bpm ? bpm + ' BPM' : 'Loop') : (duration ? duration + ' s' : 'Effect');
+  el.querySelector('.meta').textContent = music ? (bpm ? bpm + ' BPM' : 'Loop') : (duration ? +duration.toFixed(2) + ' s' : 'Effect');
   if (music) el.querySelector('p').textContent = description;
   const link = el.querySelector('a');
   link.href = file;
@@ -198,8 +303,6 @@ function card(sound, index) {
   const button = el.querySelector('.trigger');
   const badge = el.querySelector('.play');
   const meter = el.querySelector('.meter');
-  const audio = new Audio();
-  audio.loop = music;
   button.title = description;
   function state(playing) {
     el.classList.toggle('active', playing);
@@ -207,60 +310,90 @@ function card(sound, index) {
     button.setAttribute('aria-label', (pause ? 'Pause ' : 'Play ') + title);
     if (music) badge.innerHTML = icon(pause ? 'pause' : 'play');
   }
-  function stop() {
-    audio.pause();
-    audio.currentTime = 0;
-    if (currentMusic === player) currentMusic = undefined;
-    active.delete(player);
-    state(false);
-  }
-  const player = { audio, kind, stop };
   state(false);
-  audio.onended = stop;
-  if (music) audio.ontimeupdate = () => meter.style.width = (100 * audio.currentTime / audio.duration || 0) + '%';
   button.onclick = async () => {
-    if (music && !audio.paused) {
-      audio.pause();
-      active.delete(player);
-      state(false);
+    const previous = active[kind];
+    if (music && previous?.sound === sound) {
+      previous.stop(true);
       return;
     }
+    previous?.stop();
+    const audio = new Audio(file);
+    audio.loop = music;
+    audio.volume = level(sound);
     if (music) {
-      if (currentMusic && currentMusic !== player) currentMusic.stop();
-      currentMusic = player;
+      if (paused?.sound === sound) audio.currentTime = paused.at;
+      clearPause();
+      audio.ontimeupdate = () => meter.style.width = (100 * audio.currentTime / audio.duration || 0) + '%';
     }
-    if (!audio.src) audio.src = file;
-    if (!music) audio.currentTime = 0;
-    audio.volume = level(kind);
-    active.add(player);
+    function stop(hold = false) {
+      if (active[kind]?.audio !== audio) return;
+      delete active[kind];
+      audio.onended = audio.ontimeupdate = null;
+      if (hold) paused = { sound, meter, at: audio.currentTime };
+      else if (music) meter.style.width = '0%';
+      state(false);
+      release(audio);
+    }
+    active[kind] = { audio, sound, stop };
+    audio.onended = () => stop();
     state(true);
     try {
       await audio.play();
     } catch (error) {
-      if (error.name === 'AbortError') return;
+      if (active[kind]?.audio !== audio) return;
       stop();
       notify('Cannot play ' + file + '. Check the exported WAV file.');
     }
   };
   return el;
 }
-for (const kind of ['music', 'effect']) {
-  const section = document.querySelector('.' + kind);
-  const sounds = bank.filter(s => s.kind === kind);
-  section.hidden = !sounds.length;
-  section.querySelector('.count').textContent = String(sounds.length).padStart(2, '0');
-  section.querySelector('.grid').append(...sounds.map(card));
+const kinds = ['music', 'effect'];
+for (const kind of kinds) {
   const slider = document.getElementById(kind);
   slider.oninput = () => {
     slider.nextElementSibling.textContent = slider.value + '%';
-    for (const player of active) if (player.kind === kind) player.audio.volume = level(kind);
+    if (active[kind]) active[kind].audio.volume = level(active[kind].sound);
   };
 }
+const recorded = s => s.group === 'session' || s.group === 'field';
+const groups = {
+  Recorded: bank.filter(recorded),
+  Synth: bank.filter(s => !recorded(s)),
+};
+groups.All = [...groups.Recorded, ...groups.Synth];
+const cards = new Map(groups.All.map((s, i) => [s, card(s, i)]));
+const library = document.getElementById('library');
+function show(group) {
+  const visible = groups[group];
+  for (const button of library.children) button.setAttribute('aria-pressed', button.dataset.group === group);
+  if (paused && !visible.includes(paused.sound)) clearPause();
+  for (const kind of kinds) {
+    const section = document.querySelector('.' + kind);
+    const sounds = visible.filter(s => s.kind === kind);
+    if (active[kind] && !sounds.includes(active[kind].sound)) active[kind].stop();
+    section.hidden = !sounds.length;
+    section.querySelector('.count').textContent = String(sounds.length).padStart(2, '0');
+    const grid = section.querySelector('.grid');
+    grid.classList.toggle('featured', kind === 'music' && sounds.length <= 3);
+    grid.replaceChildren(...sounds.map(s => cards.get(s)));
+  }
+}
+if (groups.Recorded.length && groups.Synth.length) {
+  for (const [group, sounds] of Object.entries(groups)) {
+    const button = document.createElement('button');
+    button.dataset.group = group;
+    button.innerHTML = `${group}<span>${sounds.length}</span>`;
+    button.onclick = () => show(group);
+    library.append(button);
+  }
+} else library.remove();
+show(groups.Recorded.length ? 'Recorded' : 'Synth');
 const stop = document.getElementById('stop');
 stop.insertAdjacentHTML('afterbegin', icon('stop'));
 stop.onclick = () => {
-  currentMusic?.stop();
-  for (const player of active) player.stop();
+  clearPause();
+  for (const player of Object.values(active)) player.stop();
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') stop.click(); });
 </script>
