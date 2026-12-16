@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'">
+<title>{{title}} · Release kit</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #242337; background: #f7f7fa; font: 15px/1.5 system-ui, sans-serif }
+main { width: min(1190px, 92%); margin: auto; padding-bottom: 48px }
+a { color: inherit; text-underline-offset: .22em }
+header, nav, footer, .brand, .options { display: flex; align-items: center; gap: 12px }
+header, nav { justify-content: space-between }
+header { padding: 22px 0; border-bottom: 1px solid #dddde5; font-size: 14px }
+.brand { font-size: 18px; font-weight: 720; letter-spacing: -.05em; gap: 8px }
+.brand span { color: #66667a; font-size: 14px; letter-spacing: 0; font-weight: 500; border-left: 1px solid #ccccd5; padding-left: 15px; margin-left: 8px }
+nav { margin: 35px 0 29px; flex-wrap: wrap; align-items: end }
+h1, h2, p { margin: 0; overflow-wrap: anywhere }
+h1, h2 { letter-spacing: -.045em; line-height: 1.15; font-weight: 660 }
+h1::first-letter, h2::first-letter { text-transform: uppercase }
+h1 { font-size: clamp(36px, 5vw, 56px) }
+h2 { font-size: 24px }
+p { color: #66667a; margin-top: 7px; font-size: 14px }
+.hint { margin-top: 22px; text-align: center; font-size: 13px }
+.options { gap: 3px; background: #eaeaf0; padding: 4px; border-radius: 12px; font-size: 14px; font-weight: 560 }
+label { cursor: pointer; padding: 7px 14px; border-radius: 9px; color: #606077 }
+input { position: absolute; opacity: 0; width: 1px; height: 1px }
+label:has(:checked) { background: white; color: #242337; box-shadow: 0 1px 5px #29294f18 }
+label:has(:focus-visible), a:focus-visible { outline: 3px solid #785cec }
+.options:has([data-count="0"]), main:has(#images:checked) .video, main:has(#videos:checked) .image { display: none }
+section { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,445px),1fr)); gap: 22px }
+article { min-width: 0; display: flex; flex-direction: column; border: 1px solid #e4e3ec; border-radius: 22px; background: white; padding: 10px; box-shadow: 0 4px 12px #29294f06 }
+.preview { border-radius: 14px; overflow: hidden; aspect-ratio: 16/10; background: radial-gradient(#d7d6e1 .8px, transparent .9px) 0 0/12px 12px, #eeeeF4 }
+article:only-child .preview { max-height: 65vh; width: 100% }
+.preview a, video, img { display: block; width: 100%; height: 100%; object-fit: contain }
+.preview a { cursor: zoom-in; outline-offset: -3px }
+.details { padding: 20px 14px }
+.tag { color: #6552c5; font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 7px; overflow-wrap: anywhere }
+footer { margin-top: auto; padding: 0 14px 14px; font-size: 14px; font-weight: 600; flex-wrap: wrap }
+.button { background: #2f2c46; color: #fff; padding: 11px 18px; border-radius: 10px; margin-left: auto; text-decoration: none }
+.button:hover { background: #5746b5 }
+@media (max-width: 510px) {
+  header { gap: 0 }
+  .brand span { display: none }
+  nav { gap: 18px; margin: 24px 0 }
+  label { padding: 7px 10px }
+  footer, .details { padding-inline: 7px }
+  .button { padding: 10px 12px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="9" fill="#624bd6"/>
+      <path d="M7 13V9Q7 7 9 7H13M19 25H23Q25 25 25 23V19" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="16" cy="16" r="5.2" fill="#ffdbcf"/>
+    </svg>
+    agentshot <span>Release kit</span>
+  </div>
+  <a download target="_blank" rel="noopener" href="manifest.json">Manifest.json ↓</a>
+</header>
+<nav aria-label="Filter release assets">
+  <div><h1>{{title}}</h1><p>{{count}} · {{total}}</p></div>
+  <div class="options">
+    <label><input type="radio" name="type" checked>All</label>
+    <label data-count="{{images}}"><input type="radio" name="type" id="images">Images ({{images}})</label>
+    <label data-count="{{videos}}"><input type="radio" name="type" id="videos">Videos ({{videos}})</label>
+  </div>
+</nav>
+<section>{{cards}}</section>
+<p class="hint">If your browser opens a file in a new tab, right-click its download link and choose “Save link as”.</p>
+</main>
+</body>
+</html>

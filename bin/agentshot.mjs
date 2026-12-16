@@ -51,6 +51,9 @@ Directing
 
 Render & library
   render <recipe.json>... [--note "..."] [--by <agent>] [--copy-to <dir|file>]
+  pack <recipe.json>... --out <new-directory> [--note "..."] [--by <agent>]
+                                         render versions and export an offline release kit with
+                                         media, contact sheets, manifest.json and index.html
   preview <recipe.json> [--port <n>] [--no-open]
                                          edit a copy, audition audio, scrub and download a recipe
   list [product]                         assets in the library with their latest version
@@ -214,6 +217,14 @@ try {
             })
         : [];
       done({ captures: list });
+      break;
+    }
+    case 'pack': {
+      if (!pos.length || typeof opt.out !== 'string' || !opt.out.trim()) {
+        fail('usage: agentshot pack <recipe.json>... --out <new-directory> [--note "..."] [--by <agent>]');
+      }
+      const { pack } = await import('../lib/pack.mjs');
+      done(await pack(pos.map((p) => readJson(p)), opt));
       break;
     }
     case 'render': {
