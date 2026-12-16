@@ -14,6 +14,12 @@
         "library"
       ],
       "port": 4580
+    },
+    {
+      "name": "preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["bin/agentshot.mjs", "preview", "examples/recipes/drag-video.json", "--port", "4581", "--no-open"],
+      "port": 4581
     }
   ]
 }

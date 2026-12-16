@@ -108,7 +108,7 @@ recipe.json (agent) + library/<product>/style.json ──► lib/render.mjs
      ([`lib/video-frames.mjs`](lib/video-frames.mjs)), and the scene shows frame *n* as an image.
 6. **Library**: each render adds `vNNN.png|mp4` and `vNNN.json` (the original recipe, note,
    author) and copies `latest.*`. `history`, `restore`, `list` and `gallery`
-   ([`lib/gallery.mjs`](lib/gallery.mjs)) only read these files.
+   ([`lib/gallery.mjs`](lib/gallery.mjs), which fills the page template [`lib/gallery.html`](lib/gallery.html)) only read these files.
 
 `bin/agentshot.mjs` is the CLI. Every command prints exactly one JSON line on stdout
 (`{"ok": true, ...}` or `{"ok": false, "error": ...}`) so agents can parse it; progress goes

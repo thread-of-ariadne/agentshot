@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agentshot library</title>
+<style>
+/*__FONTS__*/
+:root {
+  --side: #f4f0e2; --pane: #f8f8f0; --surface: #fff; --fill: #ecece4; --well: #efefe6;
+  --ink: #1f1f1c; --muted: #747470; --faint: #a3a39c; --line: rgba(0, 0, 0, .075);
+  --accent: #7064dc; --tint: #f0f0f8; --tint-ink: #646090; --dark: #282824;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 2px 8px rgba(0, 0, 0, .06);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden; color: var(--ink);
+  font: 13px/1.45 'Inter Variable', Inter, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(60% 50% at 0% 0%, #eaeef0 0%, transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, #f8ead8 0%, transparent 70%),
+    var(--side);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+code, .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+
+.app { display: flex; height: 100%; padding: 6px 6px 6px 0; gap: 6px; }
+.side { width: 228px; flex: none; display: flex; flex-direction: column; padding: 14px 10px 10px; min-height: 0; }
+.app.no-side .side { display: none; }
+.app.no-side { padding-left: 6px; }
+.pane { background: var(--pane); border: 1px solid var(--line); border-radius: 12px; min-width: 0; position: relative; overflow: hidden; }
+.main { flex: 1; display: flex; flex-direction: column; }
+.info { width: 344px; flex: none; display: flex; flex-direction: column; }
+.app.no-info .info { display: none; }
+
+/* sidebar */
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px; }
+.brand .logo { width: 28px; height: 28px; border-radius: 8px; flex: none; box-shadow: var(--shadow); }
+.brand b { font-size: 17px; font-weight: 500; letter-spacing: -.01em; flex: 1; }
+.icon-btn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); }
+.icon-btn:hover { background: rgba(0, 0, 0, .05); color: var(--ink); }
+.search { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 9px; border-radius: 8px; background: #f9f8f1; border: 1px solid var(--line); margin-bottom: 12px; }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; }
+.search input::placeholder { color: var(--muted); }
+.search kbd { font-family: inherit; font-size: 11px; color: var(--faint); white-space: nowrap; }
+.nav { display: flex; flex-direction: column; gap: 1px; }
+.row { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 8px; border-radius: 8px; font-weight: 450; width: 100%; text-align: left; }
+.row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row em { font-style: normal; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row:hover { background: rgba(0, 0, 0, .035); }
+.row.on { background: #fbfbf4; box-shadow: 0 0 0 1px var(--line); }
+.row svg { color: #55554f; }
+.side h6 { margin: 18px 8px 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.projects { overflow-y: auto; min-height: 0; flex: 1; }
+.side .foot { padding-top: 8px; }
+
+/* top bars */
+.bar { height: 56px; flex: none; display: flex; align-items: center; padding: 0 12px; gap: 10px; position: relative; z-index: 3; }
+.bar.three { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.bar .l, .bar .r { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar .r { justify-content: flex-end; }
+.pill { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+.crumb { height: 34px; padding: 0 14px 0 6px; gap: 8px; min-width: 0; max-width: 100%; }
+.crumb > * { flex: none; }
+.crumb > b, .crumb a.proj { flex: 0 1 auto; min-width: 0; }
+.crumb a.home, .crumb i { color: var(--muted); font-style: normal; }
+.crumb a.home:hover { color: var(--ink); }
+.crumb b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb a.proj { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.crumb a.proj.dim b { font-weight: 450; }
+.crumb svg { color: var(--muted); }
+.seg { background: #ebede4; border-radius: 999px; padding: 3px; display: inline-flex; gap: 2px; }
+.seg button { width: 28px; height: 26px; border-radius: 999px; display: grid; place-items: center; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.bar .sp { flex: 1; }
+.plain-bar { padding: 0 22px 0 46px; }
+.plain-bar b { font-weight: 600; }
+.plain-bar em { font-style: normal; color: var(--muted); margin-left: 4px; }
+.plain-bar .back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.plain-bar .back:hover { color: var(--ink); }
+
+/* canvas */
+.canvas { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(#d6d4cb 1px, transparent 1.3px) 0 0 / 14px 14px; cursor: grab; touch-action: none; }
+.canvas.tool-select { cursor: default; }
+.canvas.drag { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; }
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 26px; padding: 12px 12px 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05); cursor: pointer; }
+.card:hover { border-color: var(--accent); }
+.card .well { background: var(--well); border-radius: 18px; display: grid; place-items: center; overflow: hidden; }
+.card .well > * { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.card h3 { margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card small { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.world .card { width: 360px; }
+.world .card .well { height: 300px; padding: 14px; }
+.world .card h3 { font-size: 26px; padding: 14px 6px 2px; }
+.world .card small { font-size: 16px; padding: 0 6px 16px; }
+.world.big .card { width: 1160px; border-radius: 32px; padding: 30px 30px 0; cursor: inherit; }
+.world.big .card:hover { border-color: var(--line); }
+.world.big .card .well { height: auto; padding: 0; border-radius: 22px; }
+.world.big .card .well > * { height: auto; pointer-events: auto; }
+.world.big .card h3 { font-size: 34px; padding: 26px 8px 4px; }
+.world.big .card small { font-size: 22px; padding: 0 8px 30px; white-space: normal; }
+.tools { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); height: 44px; padding: 0 6px; gap: 2px; z-index: 3; }
+.tools button.t { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #55554f; }
+.tools button.t.on { background: var(--fill); color: var(--ink); }
+.tools hr { width: 1px; height: 20px; border: 0; background: var(--line); margin: 0 8px; }
+.tools .zoom { display: inline-flex; gap: 6px; align-items: center; padding: 0 8px 0 4px; height: 32px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tools .zoom svg { width: 12px; color: var(--muted); }
+.menu { position: absolute; bottom: 52px; right: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow), 0 12px 32px rgba(0, 0, 0, .1); padding: 5px; min-width: 120px; display: none; }
+.menu.open { display: block; }
+.menu button { display: block; width: 100%; text-align: left; padding: 6px 10px; border-radius: 7px; }
+.menu button:hover { background: var(--fill); }
+
+/* scrolling pages */
+.body { flex: 1; min-height: 0; position: relative; }
+.scroll { position: absolute; inset: 0; overflow-y: auto; padding: 8px 46px 60px; }
+.scroll h2 { font-size: 20px; font-weight: 600; margin: 14px 0 16px; letter-spacing: -.01em; }
+.scroll h2:not(:first-child) { margin-top: 38px; }
+.recent { display: flex; gap: 14px; flex-wrap: wrap; }
+.tile { width: 148px; height: 186px; border-radius: 10px; overflow: hidden; position: relative; background: var(--well); border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+.tile > img, .tile > video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile .cap { position: absolute; inset: auto 0 0 0; padding: 30px 10px 9px; color: #fff; background: linear-gradient(transparent, rgba(20, 20, 18, .78)); }
+.tile .cap b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .cap small { display: block; font-size: 11px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 34px 26px; }
+.folder .peek { height: 190px; display: grid; place-items: center; padding: 12px; }
+.folder .peek > * { max-width: 100%; max-height: 166px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, .08), 0 14px 30px rgba(0, 0, 0, .12); display: block; }
+.folder:hover .peek > * { transform: translateY(-2px); }
+.folder .nm { display: flex; gap: 7px; align-items: center; font-weight: 600; margin-top: 8px; }
+.folder small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.grid .card { border-width: 1px; border-radius: 14px; padding: 7px 7px 0; display: block; }
+.grid .card .well { height: 170px; border-radius: 9px; padding: 8px; }
+.grid .card h3 { font-size: 13px; padding: 8px 4px 0; }
+.grid .card small { font-size: 11px; padding: 1px 4px 9px; }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.list a { display: flex; align-items: center; gap: 14px; padding: 9px 16px; border-top: 1px solid var(--line); }
+.list a:first-child { border-top: 0; }
+.list a:hover { background: #eeeee7; }
+.list .th { width: 56px; height: 40px; border-radius: 6px; background: var(--well); display: grid; place-items: center; overflow: hidden; flex: none; }
+.list .th > img, .list .th > video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.list b { font-weight: 550; display: block; }
+.list .tx { flex: 1; min-width: 0; }
+.list small { color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list em { font-style: normal; color: var(--muted); white-space: nowrap; }
+.empty { color: var(--muted); padding: 60px 0; text-align: center; }
+
+/* memory */
+.mem { max-width: 880px; margin: 0 auto; }
+.mem .head { display: flex; gap: 22px; padding: 18px 0 26px; }
+.mem .ico { width: 76px; height: 76px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 30px; font-weight: 650; flex: none; }
+.mem h1 { margin: 2px 0 6px; font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+.mem .head p { margin: 0; font-size: 15px; color: #4a4a45; max-width: 640px; }
+.mem .head small { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.tabs button { padding: 0 0 9px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: var(--ink); font-weight: 500; border-color: var(--ink); }
+.mem h4 { font-size: 16px; font-weight: 600; margin: 30px 0 12px; }
+.mem .lead { font-size: 15px; margin: 0 0 6px; }
+.mem .lead b { font-weight: 600; border-bottom: 1px solid var(--line); }
+.dl { display: grid; grid-template-columns: 180px 1fr; }
+.dl > div { padding: 15px 0; border-top: 1px solid var(--line); }
+.dl dt { color: var(--muted); }
+.dl > div:nth-child(-n+2) { border-top: 0; }
+.md { font-size: 14px; }
+.md p { margin: 0 0 8px; } .md ul { margin: 0; padding-left: 18px; } .md li { margin: 0 0 7px; padding-left: 2px; color: #3c3c38; } .md li::marker { color: var(--faint); }
+.md code, .chip { font-size: 11.5px; background: var(--fill); border-radius: 5px; padding: 1px 5px; color: #5a5a55; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--line); vertical-align: -2px; margin-right: 6px; }
+
+/* right pane */
+.info .ih { height: 52px; flex: none; display: flex; align-items: center; padding: 0 12px 0 20px; gap: 4px; }
+.info .ih b { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info .ib { flex: 1; overflow-y: auto; padding: 4px 14px 14px; min-height: 0; }
+.info h5 { margin: 16px 6px 8px; font-size: 13px; font-weight: 600; display: flex; }
+.info h5 em { font-style: normal; font-weight: 400; color: var(--muted); margin-left: auto; font-size: 12px; }
+.info h5.accent { color: var(--accent); }
+.field { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 5px 10px; border-radius: 7px; background: #f2f2ea; margin-bottom: 4px; }
+.field span { color: #55554f; }
+.field b { margin-left: auto; font-weight: 550; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+.ver { display: flex; gap: 10px; align-items: center; padding: 7px; border-radius: 10px; width: 100%; text-align: left; border: 1.5px solid transparent; }
+.ver:hover { background: #eeeee7; }
+.ver.on { background: var(--surface); border-color: var(--accent); box-shadow: var(--shadow); }
+.ver .th { width: 62px; height: 44px; border-radius: 6px; background: var(--well); display: grid; place-items: center; overflow: hidden; flex: none; }
+.ver .th > * { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ver .tx { min-width: 0; flex: 1; }
+.ver b { font-weight: 600; } .ver i { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 6px; }
+.ver small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note { margin: 10px 6px 0; color: var(--muted); font-size: 12px; }
+.note a { text-decoration: underline; }
+.box { margin: 0 12px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 12px 10px; flex: none; }
+.box label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.box code { display: block; font-size: 12px; word-break: break-all; margin-bottom: 10px; }
+.box .acts { display: flex; gap: 8px; }
+.btn { height: 30px; padding: 0 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); }
+.btn.dark { background: var(--dark); color: #fff; border-color: var(--dark); }
+.btn svg { width: 14px; height: 14px; }
+@media (max-width: 900px) { .info { display: none; } .side { width: 190px; } .scroll { padding: 8px 20px 40px; } .plain-bar { padding-left: 20px; } }
+@media (max-width: 600px) { .side { display: none; } .app { padding-left: 6px; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 28 28"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfc8f6"/><stop offset="1" stop-color="#f6d9c2"/></linearGradient></defs><rect width="28" height="28" rx="8" fill="url(#lg)"/><rect x="9.5" y="6" width="9" height="16" rx="2.6" fill="#fff"/><path d="M6 10V8a2 2 0 0 1 2-2M22 18v2a2 2 0 0 1-2 2" fill="none" stroke="#282824" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <b>agentshot</b>
+      <button class="icon-btn" data-act="side" title="Hide sidebar" aria-label="Hide sidebar"></button>
+    </div>
+    <label class="search"><span data-i="search"></span><input id="q" placeholder="Search" aria-label="Search"><kbd id="kbd"></kbd></label>
+    <nav class="nav" id="nav"></nav>
+    <h6>Projects</h6>
+    <nav class="nav projects" id="projects"></nav>
+    <div class="foot nav"><a class="row" href="https://github.com/thread-of-ariadne/agentshot/issues/new/choose" target="_blank" rel="noopener"><span data-i="feedback" style="flex:none"></span><span>Give feedback</span></a></div>
+  </aside>
+  <main class="pane main" id="main"></main>
+  <aside class="pane info" id="info"></aside>
+</div>
+<script>
+const DATA = /*__DATA__*/{ products: [] };
+
+// ---------- helpers
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="4.5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-4.5-4.5L6 21"/>',
+  record: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>',
+  book: '<path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2zM12 6.5v14"/>',
+  project: '<rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  feedback: '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.1-4.6A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  side: '<rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M9 4v16"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M15 4v16"/>',
+  left: '<path d="m15 6-6 6 6 6"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  canvas: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5v-1a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.3 15a1.6 1.6 0 0 1 2.5-2L8 14.2"/>',
+  pointer: '<path d="M5 3.5 19.5 10l-6.3 2.2L11 18.5z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+};
+const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const isVideo = (f) => /\.mp4$/.test(f);
+const url = (p, a, f) => [p, a, f].map(encodeURIComponent).join('/');
+const media = (src, attrs = '') =>
+  isVideo(src) ? `<video src="${esc(src)}#t=0.1" muted loop playsinline preload="metadata" ${attrs}></video>` : `<img src="${esc(src)}" loading="lazy" alt="" ${attrs}>`;
+const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const $ = (id) => document.getElementById(id);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+const all = DATA.products.flatMap((p) => p.assets.map((a) => ({ ...a, product: p, latest: a.versions[0], kind: isVideo(a.versions[0].output) ? 'video' : 'image' })));
+all.sort((a, b) => (b.latest.createdAt > a.latest.createdAt ? 1 : -1));
+const href = (a) => `#/p/${encodeURIComponent(a.product.id)}/${encodeURIComponent(a.id)}`;
+const src = (a, v = a.latest) => url(a.product.id, a.id, v.output);
+const kindName = (a) => (a.kind === 'video' ? 'Recording' : 'Screenshot');
+
+// tiny Markdown: paragraphs, "- " lists with wrapped lines, `code`, **bold**
+const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+function md(text) {
+  const out = [];
+  let list = null, para = [];
+  const flush = () => { if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`); para = []; if (list) out.push(`<ul>${list.map((l) => `<li>${inline(l)}</li>`).join('')}</ul>`); list = null; };
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*[-*]\s+(.*)/.exec(line);
+    if (m) { if (para.length) flush(); (list ??= []).push(m[1]); }
+    else if (!line.trim()) flush();
+    else if (list && /^\s+/.test(line)) list[list.length - 1] += ` ${line.trim()}`;
+    else { if (list) flush(); para.push(line.trim()); }
+  }
+  flush();
+  return out.join('');
+}
+function sections(text) {
+  const res = { title: '', intro: '', parts: [] };
+  let cur = null;
+  for (const line of (text || '').split(/\r?\n/)) {
+    if (/^# /.test(line)) res.title = line.slice(2).trim();
+    else if (/^## /.test(line)) res.parts.push((cur = { name: line.slice(3).trim(), body: '' }));
+    else if (cur) cur.body += `${line}\n`;
+    else res.intro += `${line}\n`;
+  }
+  return res;
+}
+const value = (v) => {
+  const s = typeof v === 'string' ? v : JSON.stringify(v);
+  return (/^#[0-9a-f]{3,8}$/i.test(s) ? `<i class="swatch" style="background:${esc(s)}"></i>` : '') + esc(s);
+};
+
+// ---------- sidebar
+document.querySelectorAll('[data-i]').forEach((e) => (e.outerHTML = icon(e.dataset.i)));
+$('kbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+document.querySelector('[data-act=side]').innerHTML = icon('side');
+function sidebar(route) {
+  const nav = [['#/home', 'home', 'Home'], ['#/screenshots', 'image', 'All Screenshots'], ['#/recordings', 'record', 'All Recordings'], ['#/memory', 'book', 'Memory']];
+  $('nav').innerHTML = nav.map(([h, i, t]) => `<a class="row${route.startsWith(h) ? ' on' : ''}" href="${h}">${icon(i)}<span>${t}</span></a>`).join('');
+  $('projects').innerHTML = DATA.products
+    .map((p) => `<a class="row${route.split('/')[1] === 'p' && decodeURIComponent(route.split('/')[2]) === p.id ? ' on' : ''}" href="#/p/${encodeURIComponent(p.id)}">${icon('project')}<span>${esc(p.title)}</span><em>${p.assets.length}</em></a>`)
+    .join('');
+}
+
+// ---------- shared pieces
+const card = (a, v = a.latest) =>
+  `<a class="card" href="${href(a)}" data-href="${href(a)}" draggable="false"><div class="well">${media(src(a, v))}</div><h3>${esc(a.id)}</h3><small>v${v.version} · ${day(v.createdAt)}${v.note ? ` · ${esc(v.note)}` : ''}</small></a>`;
+const tile = (a) =>
+  `<a class="tile" href="${href(a)}">${media(src(a))}<div class="cap"><b>${esc(a.id)}</b><small>${kindName(a)} · ${esc(a.product.title)}</small></div></a>`;
+const listRows = (items) =>
+  `<div class="list">${items.map((a) => `<a href="${href(a)}"><div class="th">${media(src(a))}</div><div class="tx"><b>${esc(a.id)}</b><small>${esc(a.latest.note || kindName(a))}</small></div><em>${kindName(a)}</em><em>v${a.latest.version}</em><em>${day(a.latest.createdAt)}</em></a>`).join('')}</div>`;
+const plainBar = (html, right = '') => `<div class="bar plain-bar">${html}<span class="sp"></span>${right}</div>`;
+const page = (bar, body) => `${bar}<div class="body"><div class="scroll">${body}</div></div>`;
+const viewSeg = (view) =>
+  `<div class="seg" role="tablist">${[['canvas', 'canvas', 'Canvas'], ['grid', 'project', 'Grid'], ['list', 'list', 'List']].map(([v, i, t]) => `<button class="${view === v ? 'on' : ''}" data-view="${v}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join('')}</div>`;
+const infoToggle = `<button class="icon-btn" data-act="info" title="Details" aria-label="Toggle details">${icon('panel')}</button>`;
+const sideToggle = () => ($('app').classList.contains('no-side') ? `<button class="icon-btn" data-act="side" title="Show sidebar" aria-label="Show sidebar">${icon('side')}</button>` : '');
+
+// ---------- canvas (pan / zoom)
+let cv = null;
+function canvas(inner, big) {
+  return `<div class="body"><div class="canvas" id="cv"><div class="world${big ? ' big' : ''}" id="world">${inner}</div></div>
+    <div class="pill tools"><button class="t on" data-tool="pan" title="Pan" aria-label="Pan">${icon('hand')}</button><button class="t" data-tool="select" title="Select" aria-label="Select">${icon('pointer')}</button><hr>
+      <button class="zoom" data-act="zoom"><span id="zoom">100%</span>${icon('down')}</button>
+      <div class="menu" id="zmenu"><button data-zoom="fit">Fit</button><button data-zoom="0.5">50%</button><button data-zoom="1">100%</button><button data-zoom="2">200%</button></div></div></div>`;
+}
+function mountCanvas(count, big) {
+  const el = $('cv'), world = $('world');
+  world.style.gap = '34px';
+  // the column count that shows the cards largest in this pane
+  const cell = { w: 360 + 34, h: 394 + 34 };
+  let cols = 1;
+  for (let c = 1, best = 0; c <= Math.min(count, 8); c++) {
+    const z = Math.min((el.clientWidth - 120) / (c * cell.w), (el.clientHeight - 150) / (Math.ceil(count / c) * cell.h));
+    if (z > best) { best = z; cols = c; }
+  }
+  world.style.gridTemplateColumns = `repeat(${big ? 1 : cols}, max-content)`;
+  cv = { el, world, x: 0, y: 0, z: 1, tool: 'pan' };
+  const apply = () => { world.style.transform = `translate(${cv.x}px, ${cv.y}px) scale(${cv.z})`; $('zoom').textContent = `${Math.round(cv.z * 100)}%`; };
+  cv.zoomTo = (z, cx = el.clientWidth / 2, cy = el.clientHeight / 2) => {
+    z = Math.min(4, Math.max(0.05, z));
+    cv.x = cx - ((cx - cv.x) / cv.z) * z; cv.y = cy - ((cy - cv.y) / cv.z) * z; cv.z = z; apply();
+  };
+  cv.fit = () => {
+    const w = world.offsetWidth, h = world.offsetHeight;
+    if (!w || !h) return;
+    cv.z = Math.min((el.clientWidth - 120) / w, (el.clientHeight - 150) / h, big ? 1 : 1.2);
+    cv.x = (el.clientWidth - w * cv.z) / 2; cv.y = (el.clientHeight - 30 - h * cv.z) / 2 + 4; apply();
+  };
+  cv.fit();
+  // a big card's height is known only once its media has loaded
+  world.querySelectorAll('img, video').forEach((m) => m.addEventListener(m.tagName === 'IMG' ? 'load' : 'loadedmetadata', () => cv && cv.el === el && !cv.touched && cv.fit(), { once: true }));
+  let down = null;
+  el.onpointerdown = (e) => { if (e.button || e.target.closest('video[controls]')) return; down = { x: e.clientX, y: e.clientY, ox: cv.x, oy: cv.y, moved: false, target: e.target }; el.setPointerCapture(e.pointerId); };
+  el.onpointermove = (e) => {
+    if (!down) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) down.moved = true;
+    if (cv.tool === 'pan' && down.moved) { cv.touched = true; el.classList.add('drag'); cv.x = down.ox + e.clientX - down.x; cv.y = down.oy + e.clientY - down.y; apply(); }
+  };
+  el.onpointerup = () => {
+    el.classList.remove('drag');
+    const link = down && !down.moved && down.target.closest?.('[data-href]');
+    down = null;
+    if (link && !big) location.hash = link.dataset.href;
+  };
+  el.onclick = (e) => { if (!big) e.preventDefault(); };
+  el.onwheel = (e) => {
+    e.preventDefault(); cv.touched = true;
+    const r = el.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) cv.zoomTo(cv.z * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+    else { cv.x -= e.deltaX; cv.y -= e.deltaY; apply(); }
+  };
+}
+
+// ---------- views
+function home() {
+  const recent = all.slice(0, 8);
+  const folders = DATA.products.map((p) => {
+    const a = all.find((x) => x.product === p);
+    const s = all.filter((x) => x.product === p && x.kind === 'image').length, r = p.assets.length - s;
+    return `<a class="folder" href="#/p/${encodeURIComponent(p.id)}"><div class="peek">${media(src(a))}</div><div class="nm">${icon('folder')}${esc(p.title)}</div><small>${[s && plural(s, 'screenshot'), r && plural(r, 'recording')].filter(Boolean).join(' · ')}</small><small>${p.assets.length} · ${day(a.latest.createdAt)}</small></a>`;
+  });
+  return page(plainBar(`${sideToggle()}<b>Home</b><em>${all.length}</em>`),
+    all.length ? `<h2>Recent</h2><div class="recent">${recent.map(tile).join('')}</div><h2>Projects</h2><div class="folders">${folders.join('')}</div>`
+      : '<p class="empty">Nothing rendered yet. Run <code>agentshot render recipe.json</code>.</p>');
+}
+function flat(title, items) {
+  return page(plainBar(`${sideToggle()}<b>${title}</b><em>${items.length}</em>`), items.length ? `<div class="grid" style="margin-top:14px">${items.map((a) => card(a)).join('')}</div>` : `<p class="empty">No ${title.toLowerCase()} yet.</p>`);
+}
+function crumb(p, a) {
+  return `<div class="pill crumb"><a class="icon-btn" href="${a ? `#/p/${encodeURIComponent(p.id)}` : '#/home'}" aria-label="Back">${icon('left')}</a><a class="home" href="#/home">Home</a><i>/</i>
+    <a class="proj${a ? ' dim' : ''}" href="#/p/${encodeURIComponent(p.id)}">${icon('project')}<b>${esc(p.title)}</b></a>${a ? `<i>/</i><b>${esc(a.id)}</b>` : ''}</div>`;
+}
+function project(p) {
+  const items = all.filter((a) => a.product === p);
+  const view = store.get('agentshot.view', 'canvas');
+  const bar = `<div class="bar three"><div class="l">${sideToggle()}${crumb(p)}</div>${viewSeg(view)}<div class="r">${infoToggle}</div></div>`;
+  $('main').innerHTML = view === 'canvas' ? bar + canvas(items.map((a) => card(a)).join(''), false)
+    : page(bar, view === 'grid' ? `<div class="grid">${items.map((a) => card(a)).join('')}</div>` : listRows(items));
+  if (view === 'canvas') mountCanvas(items.length, false);
+  const d = p.style?.defaults ?? {};
+  const g = sections(p.guidelines);
+  $('info').innerHTML = `<div class="ih"><b>${esc(p.title)}</b></div><div class="ib">
+    <h5 class="accent">Style<em>style.json</em></h5>
+    ${Object.keys(d).length ? Object.entries(d).map(([k, v]) => `<div class="field"><span>${esc(k)}</span><b>${value(v)}</b></div>`).join('') : '<p class="note">No style.json defaults for this product.</p>'}
+    <h5>Library</h5>
+    <div class="field"><span>Screenshots</span><b>${items.filter((a) => a.kind === 'image').length}</b></div>
+    <div class="field"><span>Recordings</span><b>${items.filter((a) => a.kind === 'video').length}</b></div>
+    <div class="field"><span>Versions</span><b>${items.reduce((n, a) => n + a.versions.length, 0)}</b></div>
+    ${g.parts.length ? `<p class="note">Guidelines for this product are in <a href="#/memory/${encodeURIComponent(p.id)}">Memory</a>.</p>` : ''}
+  </div>`;
+}
+function asset(a, ver) {
+  const v = a.versions.find((x) => String(x.version) === ver) ?? a.latest;
+  const file = src(a, v);
+  const inner = `<div class="card"><div class="well">${isVideo(file) ? `<video src="${esc(file)}" controls loop playsinline preload="metadata"></video>` : `<img src="${esc(file)}" alt="">`}</div><h3>${esc(a.id)}</h3><small>${esc(v.note || `v${v.version}`)}</small></div>`;
+  $('main').innerHTML = `<div class="bar three"><div class="l">${sideToggle()}${crumb(a.product, a)}</div><span></span><div class="r">${infoToggle}</div></div>${canvas(inner, true)}`;
+  mountCanvas(1, true);
+  const r = v.recipe ?? {};
+  const fields = Object.entries(r).filter(([k, x]) => !['name', 'product'].includes(k) && ['string', 'number', 'boolean'].includes(typeof x)).slice(0, 10);
+  const cmd = `agentshot restore ${a.product.id} ${a.id} ${v.version}`;
+  const c = v.credit;
+  const credit = c ? (c.authorUrl ? `Photo by <a href="${esc(c.authorUrl)}" target="_blank" rel="noopener">${esc(c.author)}</a> on <a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.source)}</a>` : c.page ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.text)}</a>` : esc(c.text)) : '';
+  $('info').innerHTML = `<div class="ih"><b>${esc(a.id)}</b></div><div class="ib">
+    <h5>Time Machine<em>${plural(a.versions.length, 'version')}</em></h5>
+    ${a.versions.map((x) => `<button class="ver${x === v ? ' on' : ''}" data-ver="${x.version}"><span class="th">${media(src(a, x))}</span><span class="tx"><b>v${x.version}</b><i>${day(x.createdAt)} · ${esc(x.by)}</i><small>${esc(x.note || '—')}</small></span></button>`).join('')}
+    ${fields.length ? `<h5 class="accent">Recipe<em>v${v.version}</em></h5>${fields.map(([k, x]) => `<div class="field"><span>${esc(k)}</span><b>${value(x)}</b></div>`).join('')}` : ''}
+    ${credit ? `<p class="note">${credit}</p>` : ''}
+  </div>
+  <div class="box"><label>Make v${v.version} the latest again</label><code>${esc(cmd)}</code>
+    <div class="acts"><button class="btn dark" data-copy="${esc(cmd)}">${icon('copy')}<span>Copy</span></button><a class="btn" href="${esc(file)}" target="_blank">${icon('open')}Open file</a></div></div>`;
+}
+function memoryIndex() {
+  const rows = DATA.products.map((p) => {
+    const g = sections(p.guidelines);
+    return `<a href="#/memory/${encodeURIComponent(p.id)}"><div class="th">${icon('book')}</div><div class="tx"><b>${esc(p.title)}</b><small>${g.parts.length ? g.parts.map((s) => esc(s.name)).join(' · ') : 'No guidelines yet'}</small></div><em>${plural(p.assets.length, 'asset')}</em></a>`;
+  });
+  return page(plainBar(`${sideToggle()}<b>Memory</b><em>${DATA.products.length}</em>`), rows.length ? `<div class="mem" style="margin-top:14px"><div class="list">${rows.join('')}</div></div>` : '<p class="empty">No products yet.</p>');
+}
+function memory(p, tab) {
+  const g = sections(p.guidelines);
+  const learned = g.parts.find((s) => /^learned$/i.test(s.name));
+  const about = g.parts.filter((s) => s !== learned);
+  const d = p.style?.defaults ?? {};
+  const items = all.filter((a) => a.product === p);
+  const tabs = [['overview', 'Overview'], learned && ['learned', 'Learned'], Object.keys(d).length && ['style', 'Style']].filter(Boolean);
+  if (!tabs.some(([t]) => t === tab)) tab = 'overview';
+  const s = items.filter((a) => a.kind === 'image').length;
+  let body;
+  if (tab === 'learned') {
+    const notes = (learned.body.match(/^\s*[-*]\s+[\s\S]*?(?=^\s*[-*]\s+|(?![\s\S]))/gm) ?? []).map((n) => n.replace(/^\s*[-*]\s+/, '').replace(/\s*\n\s*/g, ' ').trim());
+    body = `<h4 style="margin-top:0">Learned</h4><p class="note" style="margin:0 0 14px">${plural(notes.length, 'note')} from past sessions, newest last.</p><dl class="dl">${notes.map((n) => { const m = /^(\d{4}-\d{2}-\d{2}):\s*(.*)/.exec(n); return `<div><dt>${m ? esc(m[1]) : ''}</dt></div><div class="md">${inline(m ? m[2] : n)}</div>`; }).join('')}</dl>`;
+  } else if (tab === 'style') {
+    body = `<h4 style="margin-top:0">Style defaults</h4><dl class="dl">${Object.entries(d).map(([k, v]) => `<div><dt>${esc(k)}</dt></div><div>${value(v)}</div>`).join('')}</dl>`;
+  } else {
+    body = `<p class="lead">In the library: <b>${plural(s, 'screenshot')}</b> and <b>${plural(items.length - s, 'recording')}</b>.</p>
+      <h4>In your library</h4><div class="recent">${items.slice(0, 6).map(tile).join('')}</div>
+      ${about.length ? `<h4>About ${esc(p.title)}</h4><dl class="dl">${about.map((x) => `<div><dt>${esc(x.name)}</dt></div><div class="md">${md(x.body)}</div>`).join('')}</dl>` : '<p class="note" style="margin:24px 0 0">No guidelines.md for this product yet.</p>'}`;
+  }
+  return page(plainBar(`${sideToggle()}<a class="back" href="#/memory">${icon('left')}Memory</a><span style="color:var(--faint)">›</span><b>${esc(p.title)}</b>`),
+    `<div class="mem"><div class="head"><div class="ico">${esc(p.title.slice(0, 1).toUpperCase())}</div><div><h1>${esc(p.title)}</h1><p>${esc(g.intro.trim().split(/\n\s*\n/)[0].replace(/\s+/g, ' ') || `Screenshots and recordings of ${p.title}.`)}</p><small>${[d.device, d.url].filter(Boolean).map(esc).join(' · ')}</small></div></div>
+     <div class="tabs">${tabs.map(([t, n]) => `<button class="${t === tab ? 'on' : ''}" data-tab="${t}">${n}</button>`).join('')}</div>${body}</div>`);
+}
+function search(q) {
+  const s = q.toLowerCase();
+  const hits = all.filter((a) => `${a.product.title} ${a.id} ${a.versions.map((v) => v.note).join(' ')}`.toLowerCase().includes(s));
+  return page(plainBar(`${sideToggle()}<b>Search</b><em>${hits.length}</em>`), hits.length ? `<div class="grid" style="margin-top:14px">${hits.map((a) => card(a)).join('')}</div>` : `<p class="empty">Nothing matches “${esc(q)}”.</p>`);
+}
+
+// ---------- router
+function render() {
+  const q = $('q').value.trim();
+  const route = location.hash || '#/home';
+  const [, kind, a, b] = route.split('/').map((x) => decodeURIComponent(x.split('?')[0]));
+  const param = new URLSearchParams(route.split('?')[1] ?? '');
+  const p = DATA.products.find((x) => x.id === a);
+  cv = null;
+  sidebar(q ? '' : route);
+  let wide = false;
+  if (q) $('main').innerHTML = search(q);
+  else if (kind === 'p' && p && b && all.find((x) => x.product === p && x.id === b)) { asset(all.find((x) => x.product === p && x.id === b), param.get('v')); wide = true; }
+  else if (kind === 'p' && p) { project(p); wide = true; }
+  else if (kind === 'screenshots') $('main').innerHTML = flat('Screenshots', all.filter((x) => x.kind === 'image'));
+  else if (kind === 'recordings') $('main').innerHTML = flat('Recordings', all.filter((x) => x.kind === 'video'));
+  else if (kind === 'memory' && p) $('main').innerHTML = memory(p, param.get('tab'));
+  else if (kind === 'memory') $('main').innerHTML = memoryIndex();
+  else $('main').innerHTML = home();
+  $('app').classList.toggle('no-info', !wide || store.get('agentshot.info', '1') === '0');
+  // hover plays a recording's thumbnail
+  document.querySelectorAll('.tile video, .grid video, .world:not(.big) video').forEach((v) => {
+    const host = v.closest('a');
+    host.onmouseenter = () => v.play().catch(() => {});
+    host.onmouseleave = () => v.pause();
+  });
+}
+const setParam = (k, v) => { const [path] = (location.hash || '#/home').split('?'); location.hash = `${path}?${k}=${encodeURIComponent(v)}`; };
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-act]');
+  const menu = $('zmenu');
+  if (menu && !e.target.closest('[data-act=zoom]')) menu.classList.remove('open');
+  if (!t) return;
+  if (t.dataset.act === 'side') { $('app').classList.toggle('no-side'); render(); }
+  else if (t.dataset.act === 'info') { store.set('agentshot.info', $('app').classList.contains('no-info') ? '1' : '0'); render(); }
+  else if (t.dataset.act === 'zoom') menu.classList.toggle('open');
+  else if (t.dataset.view) { store.set('agentshot.view', t.dataset.view); render(); }
+  else if (t.dataset.tool && cv) {
+    cv.tool = t.dataset.tool;
+    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b === t));
+    cv.el.classList.toggle('tool-select', cv.tool === 'select');
+  } else if (t.dataset.zoom && cv) { cv.touched = t.dataset.zoom !== 'fit'; t.dataset.zoom === 'fit' ? cv.fit() : cv.zoomTo(Number(t.dataset.zoom)); }
+  else if (t.dataset.ver) setParam('v', t.dataset.ver);
+  else if (t.dataset.tab) setParam('tab', t.dataset.tab);
+  else if (t.dataset.copy) navigator.clipboard?.writeText(t.dataset.copy).then(() => { t.querySelector('span').textContent = 'Copied'; });
+});
+window.addEventListener('hashchange', () => { $('q').value = ''; render(); });
+window.addEventListener('resize', () => cv && !cv.touched && cv.fit());
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('q').focus(); $('q').select(); }
+  else if (e.key === 'Escape' && $('q').value) { $('q').value = ''; render(); }
+});
+$('q').oninput = render;
+render();
+</script>
+</body>
+</html>
