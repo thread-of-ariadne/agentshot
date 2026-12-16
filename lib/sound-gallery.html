@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file:; base-uri 'none'">
+<title>Sound studio · agentshot</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: dark; --lime: #d3fc83; --muted: #a6a6af; --line: #333338 }
+body { background: #101012; color: #fafafa; font: 14px/1.45 system-ui, sans-serif; margin: 0 }
+main, nav { width: min(1190px, 92%); margin: auto }
+header { position: sticky; top: 0; background: #101012fa; z-index: 1; border-bottom: 1px solid var(--line) }
+nav, label, .row, .brand, .actions, button, a { display: flex; align-items: center }
+nav, .row { justify-content: space-between; gap: 12px }
+nav { min-height: 72px }
+.brand { gap: 9px; font-size: 19px; font-weight: 750; letter-spacing: -.8px; margin-right: auto }
+.logo { display: flex; align-items: center; gap: 3px; height: 32px }
+.logo i { width: 4px; background: var(--lime); border-radius: 4px; height: 10px }
+.logo i:nth-child(even) { height: 19px }
+.logo i:nth-child(3) { height: 28px }
+label { gap: 8px; font-weight: 550; font-size: 13px; margin-right: 14px }
+input { accent-color: var(--lime); width: clamp(80px, 10vw, 130px); margin: 0; cursor: pointer }
+output, .meta, .count, .tag { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted) }
+output { min-width: 4ch; text-align: right }
+button, a { background: none; color: inherit; border: 0; padding: 0; font: inherit; text-decoration: none; cursor: pointer; justify-content: center; gap: 6px; border-radius: 8px }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid white; outline-offset: 2px }
+svg { width: 17px; height: 17px; flex: none }
+#stop { height: 37px; border: 1px solid var(--line); padding: 0 14px; font-size: 13px; font-weight: 600 }
+#stop svg { width: 13px }
+#stop:hover, .actions > :hover { background: #36363b; color: white }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(40px, 5vw, 66px); line-height: 1.1; letter-spacing: -.06em; margin: 0 0 10px }
+.intro { padding: 36px 0 28px }
+p { color: #b6b6bf }
+h2 { font-size: 21px; letter-spacing: -.7px; font-weight: 650 }
+.count { margin-left: 9px; color: var(--lime) }
+.tag { text-transform: uppercase; letter-spacing: 1px; font-size: 11px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(204px, 100%), 1fr)); gap: 14px; margin: 15px 0 34px }
+article { display: flex; flex-direction: column; min-width: 0; border-radius: 15px; background: #1d1d21; box-shadow: inset 0 0 0 1px #303035; overflow: hidden }
+article.active { box-shadow: inset 0 0 0 2px var(--ink) }
+article:focus-within { outline: 1px solid #777 }
+.trigger { text-align: left; width: 100%; justify-content: flex-start }
+.trigger:focus-visible { outline-offset: -3px }
+.cover { position: relative; overflow: hidden; border-radius: 9px; width: 100%; aspect-ratio: 1.66; background: var(--ink) }
+.cover svg.art { display: block; width: 100%; height: 100% }
+.play { background: #101012; color: white; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; flex: none }
+.music .play { position: absolute; bottom: 10px; left: 10px }
+.trigger:hover .play { background: white; color: #101012 }
+.active .play { background: var(--ink); color: #101012 }
+.music .active .play { background: white }
+.music .trigger { flex-direction: column; padding: 7px; align-items: stretch; gap: 0 }
+.title { overflow-wrap: anywhere; font-weight: 650; letter-spacing: -.4px; font-size: 17px }
+.music .row { margin: 10px 7px 0; gap: 4px }
+.music .meta { font-size: 11px; color: var(--ink); white-space: nowrap }
+.music p { font-size: 13px; padding: 0 14px 12px; flex: 1 }
+.actions { gap: 4px; padding: 5px 8px 7px; border-top: 1px solid #ffffff0f }
+.actions > * { font-weight: 600; font-size: 12px; color: #c6c6d0; flex: 1; min-height: 34px }
+.actions svg { width: 15px }
+.effect .trigger { gap: 11px; padding: 14px 13px 10px; flex: 1 }
+.effect .play { background: #ffffff0d; color: var(--ink); width: 36px; height: 36px }
+.effect .trigger:hover .play, .effect .active .play { background: var(--ink); color: #101012 }
+.effect .title { display: block; font-size: 15px }
+.effect .meta { font-size: 11px }
+.effect .actions { padding: 0 7px 6px; border: none }
+.pulse { margin-left: auto; width: 30px; height: 28px; color: var(--ink); opacity: .8 }
+.active .pulse { opacity: 1 }
+.effect { gap: 10px 14px }
+.music .meter { position: absolute; bottom: 0; left: 0; height: 3px; background: white }
+footer { color: var(--muted); font-size: 13px; padding-bottom: 28px }
+#notice { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--lime); font-weight: 600; color: #101012; border-radius: 10px; text-align: center; width: max-content; max-width: 92%; box-shadow: 0 4px 24px #0005 }
+#notice:not(:empty) { padding: 12px 18px }
+@media(max-width: 780px) {
+  nav { flex-wrap: wrap; padding: 10px 0; gap: 10px }
+  label { order: 1; flex: 1 0 45%; margin: 0; gap: 5px; font-size: 12px }
+  input { flex: 1; min-width: 30px; width: 0 }
+  .intro { padding: 24px 0 22px }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(min(158px, 100%), 1fr)); gap: 10px }
+  .title { font-size: 15px }
+  .music .row { margin: 8px 3px 0; flex-wrap: wrap }
+  .music p { padding: 0 10px 10px; font-size: 12px }
+  .actions { gap: 0; padding: 4px }
+  .actions > * { gap: 4px; min-height: 38px; font-size: 11px }
+  .effect .trigger { padding: 12px 9px 5px; gap: 8px }
+  .pulse { width: 22px }
+  .tag { font-size: 10px }
+}
+@media(max-width: 370px) { .grid { grid-template-columns: repeat(2, 1fr) } .pulse, .tag { display: none } }
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Playback controls">
+    <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span>agentshot</div>
+    <label>Music <input type="range" id="music" value="25" aria-label="Music volume"><output>25%</output></label>
+    <label>Effects <input type="range" id="effect" value="65" aria-label="Effects volume"><output>65%</output></label>
+    <button id="stop" title="Stop all (Esc)">Stop all</button>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Sound studio</h1>
+    <p>Start a loop and tap effects over it. Copy a preset with your mix level straight into a recipe.</p>
+  </div>
+  <section class="music">
+    <div class="row"><h2>Music loops<span class="count"></span></h2><span class="tag">One at a time</span></div>
+    <div class="grid"></div>
+  </section>
+  <section class="effect">
+    <div class="row"><h2>Sound effects<span class="count"></span></h2><span class="tag">Tap to layer</span></div>
+    <div class="grid"></div>
+  </section>
+  <footer>Paste music into <code>audio.music</code> and effects into <code>audio.effects[]</code>. Change <code>at</code> from "clicks" to a time in seconds for a single cue. If a WAV opens in a tab, right-click its link and choose “Save link as”.</footer>
+</main>
+<div role="status" id="notice"></div>
+<script>
+const bank = __SOUNDBANK__;
+const icons = {
+  play: 'M6 4v16l13-8z', pause: 'M5 4h5v16H5zm9 0h5v16h-5z', stop: 'M4 4h16v16H4z',
+  copy: 'M9 8h11v13H9z M15 5V3H4v13h2',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+};
+function icon(name) {
+  const paint = ['copy', 'download'].includes(name) ? 'fill="none" stroke="currentColor" stroke-width="1.8"' : 'fill="currentColor"';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" ${paint}><path d="${icons[name]}"/></svg>`;
+}
+
+// Each cover is a small geometric print. The local WAV files need no companion images.
+const colors = ['#76e0d1', '#ff926b', '#d2abff', '#d3fc83', '#ff93c4'];
+const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+function cover(id) {
+  const art = {
+    coast: '<circle cx="142" cy="39" r="26" fill="#fcffcd" stroke="none"/>' +
+      repeat(14, i => `<path d="M-8 ${55 + i * 6} q34 -30 105 0t120 -11" stroke-width="3"/>`),
+    kinetic: repeat(12, i => `<path stroke-width="11" d="M${i * 22 - 60} -5 l-30 65 65 0 -33 65"/>`),
+    velvet: repeat(17, i => `<ellipse cx="${i * 9 + 31}" cy="60" rx="33" ry="68" transform="rotate(${i * 6 - 42} ${i * 9 + 31} 60)" stroke-width="2.4"/>`),
+    halo: repeat(17, i => `<circle cx="100" cy="82" r="${i * 6 + 14}" stroke-width="${1 + (16 - i) * .22}"/>`),
+    arcade: repeat(9, i => `<path d="M${i * 30 - 26} 0v34h16v26h-33v27h17v35" stroke-width="14"/>`),
+  };
+  return `<svg class="art" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#18181c" aria-hidden="true">${art[id] || art.halo}</svg>`;
+}
+function pulse(index) {
+  const lines = repeat(9, i => {
+    const h = Math.round(2 + 10 * Math.abs(Math.sin((index + 2) * i * .47)));
+    return `<path d="M${2 + i * 4} ${14 - h}v${2 * h}"/>`;
+  });
+  return `<svg class="pulse" viewBox="0 0 36 28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${lines}</svg>`;
+}
+let timer;
+function notify(text) {
+  const notice = document.querySelector('#notice');
+  notice.textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => notice.textContent = '', 2500);
+}
+const active = new Set();
+let currentMusic;
+const level = kind => Number(document.getElementById(kind).value) / 100;
+async function copy(sound) {
+  const { kind, id, seed, bpm, title } = sound;
+  const settings = kind === 'music' ? { bpm, loop: true } : { at: 'clicks' };
+  const value = JSON.stringify({ src: 'synth:' + id, seed, ...settings, volume: level(kind) });
+  try {
+    await navigator.clipboard.writeText(value);
+    notify(title + ' JSON copied');
+  } catch {
+    window.prompt('Copy the preset JSON', value);
+  }
+}
+function card(sound, index) {
+  const { kind, title, id, file, bpm, duration, description, bytes } = sound;
+  const music = kind === 'music';
+  const el = document.createElement('article');
+  el.style.setProperty('--ink', colors[index % colors.length]);
+  const play = `<span class="play">${icon('play')}</span>`;
+  const name = '<span class="title"></span>';
+  const preview = music
+    ? `<span class="cover">${cover(id)}${play}<span class="meter"></span></span>
+       <span class="row">${name}<span class="meta"></span></span>`
+    : `${play}<span>${name}<span class="meta"></span></span>${pulse(index)}`;
+  el.innerHTML = `<button class="trigger">${preview}</button>${music ? '<p></p>' : ''}
+    <div class="actions">
+      <button>${icon('copy')} JSON</button>
+      <a target="_blank" rel="noopener" download>${icon('download')} WAV</a>
+    </div>`;
+  el.querySelector('.title').textContent = title;
+  el.querySelector('.meta').textContent = music ? (bpm ? bpm + ' BPM' : 'Loop') : (duration ? duration + ' s' : 'Effect');
+  if (music) el.querySelector('p').textContent = description;
+  const link = el.querySelector('a');
+  link.href = file;
+  link.title = `Download ${title} WAV (${Math.ceil(bytes / 1000)} KB)`;
+  link.setAttribute('aria-label', link.title);
+  const json = el.querySelector('.actions button');
+  json.title = 'Copy ' + title + ' JSON';
+  json.setAttribute('aria-label', json.title);
+  json.onclick = () => copy(sound);
+
+  const button = el.querySelector('.trigger');
+  const badge = el.querySelector('.play');
+  const meter = el.querySelector('.meter');
+  const audio = new Audio();
+  audio.loop = music;
+  button.title = description;
+  function state(playing) {
+    el.classList.toggle('active', playing);
+    const pause = music && playing;
+    button.setAttribute('aria-label', (pause ? 'Pause ' : 'Play ') + title);
+    if (music) badge.innerHTML = icon(pause ? 'pause' : 'play');
+  }
+  function stop() {
+    audio.pause();
+    audio.currentTime = 0;
+    if (currentMusic === player) currentMusic = undefined;
+    active.delete(player);
+    state(false);
+  }
+  const player = { audio, kind, stop };
+  state(false);
+  audio.onended = stop;
+  if (music) audio.ontimeupdate = () => meter.style.width = (100 * audio.currentTime / audio.duration || 0) + '%';
+  button.onclick = async () => {
+    if (music && !audio.paused) {
+      audio.pause();
+      active.delete(player);
+      state(false);
+      return;
+    }
+    if (music) {
+      if (currentMusic && currentMusic !== player) currentMusic.stop();
+      currentMusic = player;
+    }
+    if (!audio.src) audio.src = file;
+    if (!music) audio.currentTime = 0;
+    audio.volume = level(kind);
+    active.add(player);
+    state(true);
+    try {
+      await audio.play();
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      stop();
+      notify('Cannot play ' + file + '. Check the exported WAV file.');
+    }
+  };
+  return el;
+}
+for (const kind of ['music', 'effect']) {
+  const section = document.querySelector('.' + kind);
+  const sounds = bank.filter(s => s.kind === kind);
+  section.hidden = !sounds.length;
+  section.querySelector('.count').textContent = String(sounds.length).padStart(2, '0');
+  section.querySelector('.grid').append(...sounds.map(card));
+  const slider = document.getElementById(kind);
+  slider.oninput = () => {
+    slider.nextElementSibling.textContent = slider.value + '%';
+    for (const player of active) if (player.kind === kind) player.audio.volume = level(kind);
+  };
+}
+const stop = document.getElementById('stop');
+stop.insertAdjacentHTML('afterbegin', icon('stop'));
+stop.onclick = () => {
+  currentMusic?.stop();
+  for (const player of active) player.stop();
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape') stop.click(); });
+</script>
+</body>
+</html>

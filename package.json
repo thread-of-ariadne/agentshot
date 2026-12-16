@@ -37,6 +37,7 @@
     "preview": "node bin/agentshot.mjs preview",
     "test": "node scripts/smoke.mjs",
     "test:editor": "node --test scripts/test-cursor.mjs scripts/test-audio.mjs scripts/test-direct.mjs scripts/test-editor.mjs",
+    "test:studio": "node --test scripts/test-marks.mjs scripts/test-pack.mjs scripts/test-sounds.mjs scripts/test-studio.mjs",
     "check": "tsc -p . && node scripts/check-syntax.mjs",
     "agentshot": "node bin/agentshot.mjs"
   },

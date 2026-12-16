@@ -6,7 +6,11 @@
   "style": {
     "device": "window",
     "background": "linear-gradient(120deg, #E9E3FF, #DBD9FC)",
-    "pointer": "none"
+    "pointer": "none",
+    "audio": {
+      "music": { "src": "synth:halo", "seed": 17, "volume": 0.35, "duck": 0.25 },
+      "effects": [{ "src": "synth:sparkle", "at": "mark:Show result", "volume": 0.36 }]
+    }
   },
   "captionStyle": { "color": "#302557", "font": "Manrope" },
   "beats": [

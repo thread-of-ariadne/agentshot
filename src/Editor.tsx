@@ -1,6 +1,8 @@
 // Local overrides only. The original, unmerged recipe is the basis for downloads.
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { CutsPanel } from './CutsPanel';
+import { SoundPanel, type Preset } from './SoundPanel';
 import { PRESETS } from './components/Background';
 import { deviceOf, layout } from './lib/geometry';
 import { cameraAt, captureTime, timeMap, zoomSegments } from './lib/timeline';
@@ -12,12 +14,14 @@ type Props = {
   originalZoom: Recipe['zoom'];
   cap: Capture;
   time: number;
-  change: (patch: Partial<Recipe>) => void;
+  change: (patch: Partial<Recipe>, seconds?: number) => void;
+  seek: (time: number) => void;
+  playing: boolean;
   pause: () => void;
   reset: () => void;
   download: () => void;
   dirty: boolean;
-  audio: boolean;
+  sounds: Preset[];
   stale: boolean;
 };
 
@@ -30,8 +34,10 @@ function Slider({ name, value, min, max, unit, set }: {
   </label>;
 }
 
-export function Editor({ recipe: r, originalZoom, cap, time, change, pause, reset, download, dirty, audio, stale }: Props) {
-  const [effects, setEffects] = useState(false);
+export function Editor({ recipe: r, originalZoom, cap, time, change, pause, seek, playing, reset, download, dirty, sounds, stale }: Props) {
+  const [tab, setTab] = useState(() => !r.shot && sounds.length && location.hash === '#sound' ? 'Sound' : 'Style');
+  const previousAudio = React.useRef<Recipe['audio']>(r.audio);
+  if (r.audio) previousAudio.current = r.audio;
   const [saved, setSaved] = useState(false);
   React.useEffect(() => {
     if (!saved) return;
@@ -47,6 +53,7 @@ export function Editor({ recipe: r, originalZoom, cap, time, change, pause, rese
   const pointer = r.pointer ?? (cap.device === 'iphone' ? 'touch' : 'cursor');
   const map = timeMap(r, cap);
   const tc = captureTime(map, time);
+  const song = r.audio && r.audio.music;
   const cut = map.cuts.find((c) => c.outEnd > time) ?? map.cuts.at(-1);
   const zoom = r.shot ? 1 : cameraAt(zoomSegments(r, cap, map), time).s;
   const scale = r.shot ? r.renderScale ?? (r.width < 2000 ? 2 : 1) : 1;
@@ -76,11 +83,17 @@ export function Editor({ recipe: r, originalZoom, cap, time, change, pause, rese
 
   return <aside className="editor" aria-label="Recipe editor">
     <div className="ed-head">
-      <button aria-pressed={!effects} onClick={() => { setEffects(false); setDrawing(false); }}>Style</button>
-      <button aria-pressed={effects} onClick={() => setEffects(true)}>Effects · {list.length}</button>
+      {['Style', ...(!r.shot ? ['Clips', ...(sounds.length ? ['Sound'] : [])] : []), 'Effects'].map((name) =>
+        <button key={name} aria-pressed={tab === name} onClick={() => { setTab(name); setDrawing(false); }}>
+          {name === 'Effects' ? 'Effects · ' + list.length : name}
+        </button>)}
     </div>
-    <div className="ed-content">
-      {!effects ? <>
+    <div className="ed-content" key={tab}>
+      {tab === 'Clips' ? <CutsPanel recipe={r} cap={cap} time={time} change={change} seek={seek}
+        bpm={song ? song.bpm ?? sounds.find((s) => 'synth:' + s.id === song.src)?.bpm : undefined} /> :
+       tab === 'Sound' ? <SoundPanel sounds={sounds} track={r.audio} sourceTime={tc} canCue={tc < (cut?.to ?? 0)}
+        cap={cap} cuts={map.cuts} playing={playing} pause={pause} change={(audio) => change({ audio })} /> :
+       tab === 'Style' ? <>
         <h3>Background</h3>
         <div className="swatches">{Object.entries(PRESETS).map(([name, background]) =>
           <button key={name} title={name} aria-label={name} aria-pressed={(r.background ?? 'peach') === name}
@@ -119,8 +132,8 @@ export function Editor({ recipe: r, originalZoom, cap, time, change, pause, rese
               {r.crf != null && ![12, 16, 21].includes(r.crf) && <option value={r.crf}>Custom · {r.crf}</option>}
             </select>
           </label>
-          {audio && <label className="control">Include audio
-            <input type="checkbox" checked={!!r.audio} onChange={(e) => change({ audio: e.target.checked ? undefined : false })} />
+          {previousAudio.current && <label className="control">Include audio
+            <input type="checkbox" checked={!!r.audio} onChange={(e) => change({ audio: e.target.checked ? previousAudio.current : false })} />
           </label>}
         </>}
         {!r.compare && <p className={ratio > 1.05 ? 'warning' : 'footnote'}>

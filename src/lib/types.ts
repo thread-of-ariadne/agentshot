@@ -31,6 +31,15 @@ export type Target = string | [number, number] | [number, number, number, number
 
 export type ZoomSpec = { start: number; end: number; scale?: number; target: Target };
 
+// A public/ path or a built-in synth:<id>. Seeds are stored in the recipe for repeatable takes.
+export type Music = {
+  src: string; seed?: number; bpm?: number; volume?: number; fadeIn?: number; fadeOut?: number; loop?: boolean; duck?: number;
+};
+export type SoundEffect = {
+  src: string; seed?: number; at: number | 'clicks' | `click#${number}` | `mark:${string}`; volume?: number; vary?: boolean;
+};
+export type Soundtrack = { music?: Music | false; effects?: SoundEffect[] };
+
 // crop: [x, y, w, h] in screen points — the part of the capture shown in the device while this
 // part plays (overrides the recipe's crop). The device keeps one size for the whole video: a crop
 // of another shape is widened around its centre to the frame's proportions.
@@ -95,10 +104,7 @@ export type Recipe = {
   pointer?: 'cursor' | 'touch' | 'none';
   cursorSize?: number;
   cursorMotion?: 'recorded' | 'smooth';
-  audio?: false | {
-    music?: { src: string; volume?: number; fadeIn?: number; fadeOut?: number; loop?: boolean };
-    effects?: { src: string; at: number | 'clicks'; volume?: number }[];
-  };
+  audio?: false | Soundtrack;
   zoom?: 'auto' | ZoomSpec[];
   zoomScale?: number;
   cuts?: Cut[];

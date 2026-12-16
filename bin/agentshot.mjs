@@ -51,6 +51,10 @@ Directing
                                          clicks outside the crop, text cut by the frame
 
 Render & library
+  sounds                                 list built-in music and effects
+  sounds --out <new-directory> [--seed 1] export the full sound library with an offline player
+  sounds <id> --out <new.wav> [--seed 1] [--bpm 100]
+                                         synthesize locally (BPM for music only)
   render <recipe.json>... [--note "..."] [--by <agent>] [--copy-to <dir|file>]
   pack <recipe.json>... --out <new-directory> [--note "..."] [--by <agent>]
                                          render versions and export an offline release kit with
@@ -77,6 +81,11 @@ const cmd = pos.shift();
 
 try {
   switch (cmd) {
+    case 'sounds': {
+      const { soundCommand } = await import('../lib/soundbank.mjs');
+      done(soundCommand(pos, opt));
+      break;
+    }
     case 'capture': {
       if (!pos[0]) fail('usage: agentshot capture <scenario.json>');
       const sc = readJson(pos[0]);
