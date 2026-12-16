@@ -4,6 +4,7 @@ out/
 .recording/
 .recording-sim/
 public/captures/
+public/audio/agentshot-demo/
 # photos and paintings downloaded for "unsplash:<id>"-style backgrounds
 public/backgrounds/unsplash/
 public/backgrounds/met/

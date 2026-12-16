@@ -52,7 +52,7 @@ Directing
 Render & library
   render <recipe.json>... [--note "..."] [--by <agent>] [--copy-to <dir|file>]
   preview <recipe.json> [--port <n>] [--no-open]
-                                         live preview with a scrubber; reloads on edits
+                                         edit a copy, audition audio, scrub and download a recipe
   list [product]                         assets in the library with their latest version
   history <product> <asset>              every version with its note
   restore <product> <asset> <version>    re-render an old version as a new one

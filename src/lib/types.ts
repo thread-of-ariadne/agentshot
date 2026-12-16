@@ -93,6 +93,10 @@ export type Recipe = {
   pointer?: 'cursor' | 'touch' | 'none';
   cursorSize?: number;
   cursorMotion?: 'recorded' | 'smooth';
+  audio?: false | {
+    music?: { src: string; volume?: number; fadeIn?: number; fadeOut?: number; loop?: boolean };
+    effects?: { src: string; at: number | 'clicks'; volume?: number }[];
+  };
   zoom?: 'auto' | ZoomSpec[];
   zoomScale?: number;
   cuts?: Cut[];

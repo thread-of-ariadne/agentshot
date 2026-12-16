@@ -36,6 +36,7 @@
     "selftest-mac": "node scripts/selftest-mac.mjs",
     "preview": "node bin/agentshot.mjs preview",
     "test": "node scripts/smoke.mjs",
+    "test:editor": "node --test scripts/test-cursor.mjs scripts/test-audio.mjs scripts/test-direct.mjs scripts/test-editor.mjs",
     "check": "tsc -p . && node scripts/check-syntax.mjs",
     "agentshot": "node bin/agentshot.mjs"
   },
