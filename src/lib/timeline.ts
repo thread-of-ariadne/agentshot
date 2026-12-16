@@ -1,4 +1,4 @@
-import type { Capture, Cut, Point, Recipe } from './types';
+import type { Box, Capture, Cut, Point, Recipe } from './types';
 import { resolvePoint } from './geometry';
 
 export const easeInOut = (k: number) => {
@@ -30,6 +30,68 @@ export function pointerAt(cap: Capture, t: number): { x: number; y: number; down
     }
   }
   return p[p.length - 1];
+}
+
+// A mouse move and a button press can share a timestamp. Take the last sample
+// at that time, even when rendering out of order or scrubbing backwards.
+function atOrBefore(samples: { t: number }[], t: number) {
+  let lo = 0;
+  let hi = samples.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].t <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+// Computer Use can teleport the pointer just before a click. Rebuild only the
+// approach, leaving the UI reaction, press and any drag at their original times.
+export function smoothPointerAt(cap: Capture, t: number, cut: Cut, view: Box) {
+  const { clicks, pointer } = cap;
+  const i = atOrBefore(clicks, t);
+  const prev = clicks[i];
+  const next = clicks[i + 1];
+  const approaching = next && next.t <= cut.to;
+  if (!approaching && (!prev || prev.t < cut.from)) return pointerAt(cap, t);
+
+  let anchor: Point & { t: number } = prev;
+  if (prev) {
+    if (t === prev.t) return { x: prev.x, y: prev.y, down: true };
+    let j = atOrBefore(pointer, prev.t);
+    if (pointer[j]?.down) {
+      while (pointer[j]?.down) j++;
+      if (!pointer[j] || pointer[j].t > t) return pointerAt(cap, t);
+      anchor = pointer[j];
+    }
+  }
+  if (!approaching) return { x: anchor.x, y: anchor.y, down: false };
+
+  // Keep the first approach visible when the mouse started on another monitor.
+  if (!anchor || anchor.t < cut.from) {
+    const initial = pointer[Math.max(0, atOrBefore(pointer, cut.from))];
+    if (initial?.t < next.t && (!anchor || initial.t >= anchor.t)) anchor = initial;
+  }
+  const from = anchor ?? { x: view.x + view.w / 2, y: view.y + view.h + 1, t: cut.from };
+  const bound = (v: number, min: number, length: number, pad = 0) => Math.max(min - pad, Math.min(min + length + pad, v));
+  const x = bound(from.x, view.x, view.w, 1);
+  const y = bound(from.y, view.y, view.h, 1);
+  const dx = next.x - x;
+  const dy = next.y - y;
+  // Plan in playback seconds so speed changes don't make the cursor sluggish.
+  const speed = cut.speed ?? 1;
+  const available = (next.t - Math.max(cut.from, from.t)) / speed;
+  const settle = Math.min(0.05, available * 0.1);
+  const distance = Math.hypot(dx, dy) / Math.min(view.w, view.h);
+  const duration = Math.min(available - settle, 0.18 + 0.45 * Math.sqrt(clamp01(distance)));
+  const u = clamp01(1 - ((next.t - t) / speed - settle) / duration);
+  // Minimum-jerk easing starts and ends with zero velocity and acceleration.
+  const k = clamp01(u * u * u * (10 + u * (6 * u - 15)));
+  // Keep the Bézier control point in view, even between two menu-bar buttons.
+  const cx = bound(x + dx / 2 + dy * 0.1, view.x, view.w);
+  const cy = bound(y + dy / 2 - dx * 0.1, view.y, view.h);
+  const arc = (a: number, b: number, c: number) => a * (1 - k) ** 2 + 2 * b * (1 - k) * k + c * k * k;
+  return { x: arc(x, cx, next.x), y: arc(y, cy, next.y), down: false };
 }
 
 type Segment = { start: number; end: number; scale: number; points: { t: number; p: Point }[] };

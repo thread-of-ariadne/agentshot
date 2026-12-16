@@ -54,7 +54,7 @@ export const Scene: React.FC<Recipe> = (recipe) => {
   const annotations = recipe.annotations ?? [];
 
   const lift = recipe.lift;
-  const liftP = lift ? presence(ctx, lift.start, undefined, 0.6) : 0;
+  const liftP = lift ? presence(ctx, lift.start, lift.end, 0.6) : 0;
 
   const cam = still ? { s: 1, focus: null } : cameraAt(zoomSegments(recipe, cap, map), frame / fps);
   const origin = cam.focus ? toCanvas(L, cam.focus) : { x: W / 2, y: H / 2 };
@@ -99,6 +99,7 @@ export const Scene: React.FC<Recipe> = (recipe) => {
           )}
           <DeviceBack device={device} L={L} url={recipe.url} title={recipe.title} />
           <div
+            data-capture-screen=""
             style={{
               position: 'absolute',
               left: L.screen.x,
@@ -146,6 +147,7 @@ export const Scene: React.FC<Recipe> = (recipe) => {
               S={S}
               accent={accent}
               size={recipe.cursorSize}
+              smoothCut={recipe.cursorMotion === 'smooth' && playing ? playing : undefined}
               kind={recipe.pointer ?? (cap.device === 'iphone' ? 'touch' : 'cursor')}
             />
           )}

@@ -55,11 +55,12 @@ export type Annotation = Timed &
     | { type: 'step'; n: number | string; target: Target; anchor?: [number, number]; offset?: [number, number] }
     | { type: 'arrow'; to: Target; from?: Target; fromCanvas?: [number, number]; anchor?: [number, number]; curve?: number; color?: string }
     | { type: 'outline'; target: Target; pad?: number; radius?: number; color?: string }
+    | { type: 'spotlight'; target: Target; pad?: number; radius?: number; dim?: number; color?: string }
     | { type: 'blur'; target: Target; amount?: number }
     | { type: 'redact'; target: Target; color?: string }
     // background: a pill behind the text (any CSS colour) so a caption stays legible over a
     // zoomed screen, where the canvas background no longer shows around the device.
-    | { type: 'text'; text: string; at: [number, number]; size?: number; color?: string; weight?: number; align?: 'left' | 'center' | 'right'; maxWidth?: number; font?: string; background?: string }
+    | { type: 'text'; text: string; at: [number, number]; size?: number; color?: string; weight?: number; align?: 'left' | 'center' | 'right'; maxWidth?: number; font?: string; background?: string; motion?: 'rise' | 'fade' | 'pop'; fade?: number }
   );
 
 export type Recipe = {
@@ -91,10 +92,11 @@ export type Recipe = {
   screenGrade?: string;
   pointer?: 'cursor' | 'touch' | 'none';
   cursorSize?: number;
+  cursorMotion?: 'recorded' | 'smooth';
   zoom?: 'auto' | ZoomSpec[];
   zoomScale?: number;
   cuts?: Cut[];
-  lift?: { target: Target; start?: number; radius?: number; scale?: number; dim?: number; label?: string; pad?: number };
+  lift?: Timed & { target: Target; radius?: number; scale?: number; dim?: number; label?: string; pad?: number };
   // device centre as fractions of the canvas, e.g. [0.68, 0.5] to leave room for a title on the left
   position?: [number, number];
   loupe?: Timed & { target: Target; anchor?: [number, number]; zoom?: number; size?: number; offset?: [number, number] };

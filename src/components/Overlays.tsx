@@ -1,7 +1,7 @@
 import React from 'react';
 import { boxToCanvas, resolveBox, resolvePoint, toCanvas, type Layout } from '../lib/geometry';
-import { clamp01, easeInOut, pointerAt } from '../lib/timeline';
-import type { Annotation, Box, Capture, Recipe } from '../lib/types';
+import { clamp01, easeInOut, pointerAt, smoothPointerAt } from '../lib/timeline';
+import type { Annotation, Box, Capture, Cut, Recipe } from '../lib/types';
 import { ScreenCrop, type Ctx } from './Source';
 import { font } from '../fonts';
 
@@ -16,7 +16,7 @@ export function presence(ctx: Ctx, start?: number, end?: number, fade = 0.25): n
 }
 
 export const Lift: React.FC<Common & { spec: NonNullable<Recipe['lift']>; device: string }> = ({ L, ctx, S, accent, elements, spec, device, labelFont }) => {
-  const p = presence(ctx, spec.start, undefined, 0.6);
+  const p = presence(ctx, spec.start, spec.end, 0.6);
   if (p <= 0) return null;
   // pad (points) gives rows that are bare text on the screen some margin as a card
   const raw = boxToCanvas(L, resolveBox(spec.target, elements));
@@ -111,7 +111,7 @@ export const Loupe: React.FC<Common & { spec: NonNullable<Recipe['loupe']> }> = 
   );
 };
 
-export const Pointer: React.FC<{ L: Layout; cap: Capture; tc: number; kind: string; S: number; accent: string; size?: number }> = ({
+export const Pointer: React.FC<{ L: Layout; cap: Capture; tc: number; kind: string; S: number; accent: string; size?: number; smoothCut?: Cut }> = ({
   L,
   cap,
   tc,
@@ -119,12 +119,15 @@ export const Pointer: React.FC<{ L: Layout; cap: Capture; tc: number; kind: stri
   S,
   accent,
   size = 1,
+  smoothCut,
 }) => {
-  const p = pointerAt(cap, tc);
+  const v = L.screen;
+  const p = smoothCut && kind === 'cursor'
+    ? smoothPointerAt(cap, tc, smoothCut, { x: (v.x - L.content.x) / L.k, y: (v.y - L.content.y) / L.k, w: v.w / L.k, h: v.h / L.k })
+    : pointerAt(cap, tc);
   if (!p) return null;
   const c = toCanvas(L, p);
   // With a crop the pointer can be outside the part shown in the device: do not draw it on the background.
-  const v = L.screen;
   if (c.x < v.x || c.y < v.y || c.x > v.x + v.w || c.y > v.y + v.h) return null;
   if (kind === 'touch') {
     // iOS-style touch disc while the finger is down, lingering briefly after a tap.
@@ -222,6 +225,21 @@ export const ScreenAnnotations: React.FC<Common & { list: Annotation[]; W: numbe
             style={{ opacity: o }}
             innerStyle={{ filter: `blur(${(a.amount ?? 9) * L.k}px) saturate(.8)` }}
           />
+        );
+      }
+      if (a.type === 'spotlight') {
+        const b = boxToCanvas(L, resolveBox(a.target, elements));
+        const pad = (a.pad ?? 6) * L.k;
+        const v = L.screen;
+        // Clip the shade to the device even during crop glides and camera zooms.
+        return (
+          <div key={i} style={{ position: 'absolute', left: v.x, top: v.y, width: v.w, height: v.h, overflow: 'hidden', borderRadius: L.radius, opacity: o }}>
+            <div style={{
+              position: 'absolute', left: b.x - v.x - pad, top: b.y - v.y - pad,
+              width: b.w + 2 * pad, height: b.h + 2 * pad, borderRadius: (a.radius ?? 10) * L.k,
+              boxShadow: `0 0 0 ${S * 0.003}px ${a.color ?? accent}, 0 0 0 ${L.content.w + L.content.h}px rgba(16, 15, 32, ${a.dim ?? 0.42})`,
+            }} />
+          </div>
         );
       }
       if (a.type === 'outline') {
@@ -335,7 +353,7 @@ export const CanvasText: React.FC<{ list: Annotation[]; ctx: Ctx; W: number; H: 
   <>
     {list.map((a, i) => {
       if (a.type !== 'text') return null;
-      const o = presence(ctx, a.start, a.end, 0.35);
+      const o = presence(ctx, a.start, a.end, a.fade ?? 0.35);
       if (o <= 0) return null;
       const align = a.align ?? 'center';
       const maxW = (a.maxWidth ?? 0.8) * W;
@@ -347,7 +365,9 @@ export const CanvasText: React.FC<{ list: Annotation[]; ctx: Ctx; W: number; H: 
             left: a.at[0] * W,
             top: a.at[1] * H,
             width: maxW,
-            transform: `translate(${align === 'center' ? -50 : align === 'right' ? -100 : 0}%, ${(1 - o) * S * 0.02}px)`,
+            transform: `translate(${align === 'center' ? -50 : align === 'right' ? -100 : 0}%, ${!a.motion || a.motion === 'rise' ? (1 - o) * S * 0.02 : 0}px)`
+              + (a.motion === 'pop' ? ` scale(${1 + (1 - o) * (0.32 * o - 0.14)})` : ''),
+            transformOrigin: a.motion === 'pop' ? `${align} center` : undefined,
             textAlign: align,
             fontFamily: font(a.font ?? defaultFont),
             fontWeight: a.weight ?? 700,
