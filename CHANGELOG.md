@@ -8,8 +8,34 @@ major version.
 ## [Unreleased]
 
 ### Added
+- Three scores built from recorded instruments (Linen, Carbon and Vellum) and seven
+  field effects with two source takes each. The sound library opens on **Recorded**.
+  The editor and offline player use individual mix levels. Sample sources and CC0
+  credits are listed in `lib/samples/`.
+- Optional `audio.focus` keeps one effect at a time, prioritizing specific cues over
+  automatic clicks. Preview the [Linen example](examples/recipes/family-linen.json).
+- Five original music themes and 27 sound effects, including seven Foley sounds. Use
+  `synth:` sources in recipes or export WAVs and an offline sampler with `agentshot sounds`.
+  Seeds, tempo, per-click variations and optional music ducking are saved with the recipe.
+  Effects can follow a specific source click (`click#2`) or recording mark (`mark:Show result`).
+- **Sound** and **Clips** in the preview editor. Audition and mix sounds, trim and split clips,
+  adjust speed and holds, align cuts to a beat, jump to marks, undo and redo. Try
+  `examples/recipes/family-studio.json` with the desktop-focus scenario.
+- `record mark "Show result"` saves a named moment during a desktop recording. `inspect`
+  and `describe` report it. Storyboards accept `"mark:Show result"` as an `action` or `until`.
+- `agentshot pack` renders several recipes into one portable release folder with an offline
+  preview page, contact sheets and a manifest of actual file sizes, dimensions and media formats.
+- A visual editor in `preview` with click markers, a source resolution indicator, style and
+  motion controls, effects on named targets or drawn regions, audio playback and JSON downloads.
+- `cursorMotion: "smooth"` eases the cursor into logged clicks. `spotlight`, timed `lift.end`
+  and `text.motion` / `text.fade` give recipes more control over emphasis and timing.
+- Optional local `audio.music` and `audio.effects` with cut-aware cue times. The family-focus
+  example includes a script to generate its music and tap sound.
+- `replay` drafts browser scenarios from recorded clicks. Web capture supports lossless
+  `frameFormat: "png"`. Windows `record --window` supports opt-in `--isolated` capture.
+- Still renders report `pixelWidth`, `pixelHeight` and `renderScale` alongside canvas dimensions.
 - Directing: `agentshot describe <capture>` lists what happens in a recording (clicks, changes and where,
-  still screens and the text new on each, read with the OS's own OCR on Windows). `agentshot storyboard
+  still screens and the text new on each, read with the OS's own OCR: Windows.Media.Ocr, Apple Vision). `agentshot storyboard
   build` turns beats anchored on events (`"click:<text>"`, `"text:<text>"`, `"click#N"`) into a recipe:
   framing chosen by editing idioms (target and result in frame, readable text, wide before close on a
   new screen, few camera moves), waits cut out, results held for their reading time, captions, and a
@@ -33,6 +59,20 @@ major version.
   `cleveland:`); the first render downloads it into `public/backgrounds/<source>/`, later renders
   are offline. The credit is stored in the library version, returned by `render` and shown in the
   gallery. `doctor` reports `unsplashKey`.
+
+### Changed
+- The library gallery (`agentshot gallery`) is now an app-like page: a sidebar with Home, All Screenshots,
+  All Recordings, Memory (each product's `guidelines.md` and `style.json`) and the products; a product's
+  assets on a pannable, zoomable canvas or as a grid or list; an asset with its Time Machine, recipe values
+  and restore command beside it. Still one static `library/index.html` that opens from disk.
+- `agentshot preview` has the same light look: dotted canvas, name and size pills, a floating scrubber.
+
+### Fixed
+- Browser frame sequences support `check` with unavailable checks listed in `skipped`.
+  `frames` respects held final frames and rejects empty ranges.
+- Storyboard beats stop looking for the result of a click when the next click takes over.
+  Automatic framing also considers existing labels that a crop would cut through.
+- Windows recording helpers start hidden. The mouse logger stops on recording failure.
 
 ## [0.1.0] - 2026-10-27
 
